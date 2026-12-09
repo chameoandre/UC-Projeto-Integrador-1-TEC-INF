@@ -880,10 +880,10 @@
               <span style="font-size:0.75rem;color:var(--text-dim);">Turma INF-2025</span>
             </div>
             <h2 style="font-size:1.35rem;font-weight:700;color:var(--text-main);margin:0;">
-              Acompanhamento de Rubricas Pedagógicas & Roteiro 1
+              Notas do semestre por bloco de avaliação
             </h2>
             <p style="font-size:0.85rem;color:var(--text-muted);margin:0.25rem 0 0 0;">
-              Conformidade do Objetivo Geral (4 critérios) e dos 4 Degraus Específicos (Exploração, Modelagem, Implementação e Validação).
+              A nota final é a média ponderada de 5 blocos (N1 a N5). Veja na legenda abaixo o que cada bloco avalia e quanto vale.
             </p>
           </div>
 
@@ -990,11 +990,15 @@
           </div>
         </div>
 
+        <!-- LEGENDA DOS BLOCOS DE NOTA (visível para todos) -->
+        ${legendaGradeHtml()}
+
         <!-- BARRA DE FILTROS E BUSCA -->
         <div class="pi1-notas-toolbar">
           <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
             <input type="text" id="pi1-notas-search" class="pi1-search-input" placeholder="🔍 Buscar por projeto ou integrante..." oninput="PI1.filtrarTabelaNotas()" />
             <button class="btn-detail active-filter" id="pi1-filter-btn-todos" onclick="PI1.filtrarNotasPorStatus('todos')" style="font-size:0.75rem;padding:0.35rem 0.65rem;">Todos (${totalProjetos})</button>
+            <span style="font-size:0.72rem;color:var(--text-dim);">Situação do N1:</span>
             <button class="btn-detail" id="pi1-filter-btn-aprovado" onclick="PI1.filtrarNotasPorStatus('aprovado')" style="font-size:0.75rem;padding:0.35rem 0.65rem;color:var(--ifsc-green);">🟢 Conformes (${aprovadosCount})</button>
             <button class="btn-detail" id="pi1-filter-btn-ajustar" onclick="PI1.filtrarNotasPorStatus('ajustar')" style="font-size:0.75rem;padding:0.35rem 0.65rem;color:#d97706;">🟡 Ajustar (${ajustarCount})</button>
             <button class="btn-detail" id="pi1-filter-btn-pendente" onclick="PI1.filtrarNotasPorStatus('pendente')" style="font-size:0.75rem;padding:0.35rem 0.65rem;color:var(--text-dim);">⚪ Pendentes (${pendentesCount})</button>
@@ -1010,17 +1014,30 @@
         <div class="pi1-notas-table-wrapper">
           <table class="pi1-notas-table" id="pi1-tabela-notas">
             <thead>
-              <tr>
-                <th style="width:45px;">#</th>
-                <th style="min-width:200px;">Projeto & Equipe</th>
-                <th style="min-width:140px;">Objetivo Geral</th>
-                <th style="min-width:240px;">4 Degraus Específicos</th>
-                <th style="min-width:110px;">Status</th>
-                ${BLOCOS_GRADE.map(function (b) { var w = pesosGradeAtuais(); return '<th style="width:72px;text-align:center;" title="' + escapeHtml(b.nome) + '">' + b.n + '<div style="font-size:0.65rem;font-weight:400;">' + w[b.k] + '%</div></th>'; }).join('')}
-                <th style="width:80px;text-align:center;">Final</th>
-                <th style="min-width:200px;">Parecer Orientador</th>
-                <th style="min-width:110px;text-align:right;">Ações</th>
-              </tr>
+              ${(function () {
+                var w = pesosGradeAtuais();
+                var b1 = BLOCOS_GRADE[0];
+                var cabBloco = function (b) {
+                  return '<th rowspan="2" style="width:92px;text-align:center;vertical-align:bottom;" title="' + escapeHtml(b.desc) + '">' +
+                    b.n + '<div style="font-size:0.68rem;font-weight:600;line-height:1.2;">' + escapeHtml(b.nome) + '</div>' +
+                    '<div style="font-size:0.65rem;font-weight:400;">' + w[b.k] + '%</div></th>';
+                };
+                return '<tr>' +
+                  '<th rowspan="2" style="width:45px;">#</th>' +
+                  '<th rowspan="2" style="min-width:200px;">Projeto & Equipe</th>' +
+                  '<th colspan="4" style="text-align:center;border-bottom:1px solid var(--border-color);" title="' + escapeHtml(b1.desc) + '">' +
+                    b1.n + ' · ' + escapeHtml(b1.nome) + ' (Roteiro 1) · ' + w[b1.k] + '%</th>' +
+                  BLOCOS_GRADE.slice(1).map(cabBloco).join('') +
+                  '<th rowspan="2" style="width:80px;text-align:center;vertical-align:bottom;">Nota final</th>' +
+                  '<th rowspan="2" style="min-width:200px;vertical-align:bottom;">Parecer do N1</th>' +
+                  '<th rowspan="2" style="min-width:110px;text-align:right;vertical-align:bottom;">Ações</th>' +
+                '</tr><tr>' +
+                  '<th style="min-width:140px;">Objetivo geral</th>' +
+                  '<th style="min-width:240px;">Degraus D1–D4</th>' +
+                  '<th style="min-width:110px;">Situação</th>' +
+                  '<th style="width:72px;text-align:center;">Nota N1</th>' +
+                '</tr>';
+              })()}
             </thead>
             <tbody>
               ${projsComAval.map(function (item) {
@@ -1979,6 +1996,31 @@
       'title="' + bloco.n + ' · ' + escapeHtml(bloco.nome) + ' — clique para avaliar">' + txt + '</button>';
   }
 
+  /** Legenda dos 5 blocos: o que cada um avalia, de onde vem e quanto vale. */
+  function legendaGradeHtml() {
+    var w = pesosGradeAtuais();
+    var origem = {
+      projeto: 'Roteiro 1 e devolutiva: objetivo geral (verbo + produto + público + propósito) e os 4 degraus D1–D4.',
+      resumo: 'Tarefa do SIGAA "Resumo das atividades executadas": o que a equipe fez ao longo do semestre.',
+      documentacao: 'Roteiros 1 e 2: link do Overleaf com o documento no template SBC (título, autores, objetivos, descrição), repositório no GitHub e trabalhos relacionados.',
+      pontualidade: 'Entregas e demandas do dashboard feitas dentro do prazo.',
+      participacao: 'Presença, atendimentos e registros de avanço no dashboard.'
+    };
+    return '<div style="margin:0.75rem 0 1rem;padding:0.85rem 1rem;border:1px solid var(--border-color);border-radius:10px;">' +
+      '<div style="font-size:0.8rem;font-weight:700;margin-bottom:0.6rem;"><i class="fa-solid fa-circle-info"></i> Como a nota é calculada</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0.6rem;">' +
+      BLOCOS_GRADE.map(function (b) {
+        return '<div style="padding:0.55rem 0.65rem;border:1px solid var(--border-color);border-radius:8px;">' +
+          '<div style="font-size:0.78rem;font-weight:700;">' + b.n + ' · ' + escapeHtml(b.nome) + ' <span style="color:var(--accent-amber);">' + w[b.k] + '%</span></div>' +
+          '<div style="font-size:0.72rem;color:var(--text-muted);line-height:1.35;margin-top:0.2rem;">' + escapeHtml(origem[b.k] || b.desc) + '</div></div>';
+      }).join('') +
+      '</div>' +
+      '<div style="font-size:0.72rem;color:var(--text-dim);margin-top:0.6rem;line-height:1.4;">' +
+        '<strong>Nota final</strong> = soma de cada bloco × seu peso. Enquanto algum bloco não foi avaliado, a nota aparece como <strong>parcial</strong>: ela mostra só os pontos já conquistados. ' +
+        'Cada bloco vai de 0 a 10; N2 e N3 são calculados por rubrica (critérios de 0 a 2), com os critérios visíveis no parecer da equipe.' +
+      '</div></div>';
+  }
+
   function boletimGradeHtml(aval) {
     var c = calcularNotaFinalGrade(aval), w = pesosGradeAtuais();
     return '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin:0.75rem 0;">' +
@@ -1990,7 +2032,23 @@
       '<div style="flex:1;min-width:110px;padding:0.5rem 0.65rem;border:2px solid var(--accent-amber);border-radius:8px;">' +
         '<div style="font-size:0.7rem;color:var(--text-dim);font-weight:600;">' + (c.parcial ? 'Acumulado (' + c.pesoUsado + '%)' : 'Nota final') + '</div>' +
         '<div style="font-size:1.1rem;font-weight:700;">' + fmtNotaGrade(c.final) + '</div></div>' +
-    '</div>';
+    '</div>' + detalhesBlocosHtml(aval);
+  }
+
+  /** Parecer e critérios de rubrica dos blocos N2–N5, para a equipe entender a própria nota. */
+  function detalhesBlocosHtml(aval) {
+    var crit = (aval && aval.criterios) ? aval.criterios : {};
+    var partes = BLOCOS_GRADE.slice(1).map(function (b) {
+      var lista = RUBRICAS_GRADE[b.k], rub = crit[b.k + '_criterios'] || {}, obs = crit[b.k + '_obs'] || '';
+      var itens = lista ? lista.filter(function (c) { return rub[c.k] != null; }).map(function (c) {
+        return '<li>' + escapeHtml(c.rotulo) + ': <strong>' + fmtNotaGrade(Number(String(rub[c.k]).replace(',', '.'))) + ' de 2,0</strong></li>';
+      }).join('') : '';
+      if (!itens && !obs) return '';
+      return '<div style="margin-top:0.5rem;"><div style="font-size:0.78rem;font-weight:700;">' + b.n + ' · ' + escapeHtml(b.nome) + '</div>' +
+        (itens ? '<ul style="font-size:0.75rem;margin:0.25rem 0 0.25rem 1.1rem;padding:0;">' + itens + '</ul>' : '') +
+        (obs ? '<div style="font-size:0.78rem;color:var(--text-muted);line-height:1.4;">' + escapeHtml(obs) + '</div>' : '') + '</div>';
+    }).join('');
+    return partes ? '<div style="margin:0.25rem 0 0.75rem;">' + partes + '</div>' : '';
   }
 
   /** Recarrega as avaliações pelo POST autenticado (o GET público não traz notas). */
