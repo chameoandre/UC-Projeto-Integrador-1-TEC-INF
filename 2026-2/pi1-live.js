@@ -1018,24 +1018,23 @@
                 var w = pesosGradeAtuais();
                 var b1 = BLOCOS_GRADE[0];
                 var cabBloco = function (b) {
-                  return '<th rowspan="2" style="width:92px;text-align:center;vertical-align:bottom;" title="' + escapeHtml(b.desc) + '">' +
-                    b.n + '<div style="font-size:0.68rem;font-weight:600;line-height:1.2;">' + escapeHtml(b.nome) + '</div>' +
-                    '<div style="font-size:0.65rem;font-weight:400;">' + w[b.k] + '%</div></th>';
+                  return '<th rowspan="2" class="pi1-th-bloco" title="' + escapeHtml(b.desc) + '">' +
+                    b.n + '<div class="pi1-th-bloco-nome">' + escapeHtml(b.nome) + '</div>' +
+                    '<div style="font-weight:400;">' + w[b.k] + '%</div></th>';
                 };
                 return '<tr>' +
-                  '<th rowspan="2" style="width:45px;">#</th>' +
-                  '<th rowspan="2" style="min-width:200px;">Projeto & Equipe</th>' +
+                  '<th rowspan="2" style="min-width:150px;vertical-align:bottom;">Projeto & equipe</th>' +
                   '<th colspan="4" style="text-align:center;border-bottom:1px solid var(--border-color);" title="' + escapeHtml(b1.desc) + '">' +
                     b1.n + ' · ' + escapeHtml(b1.nome) + ' (Roteiro 1) · ' + w[b1.k] + '%</th>' +
                   BLOCOS_GRADE.slice(1).map(cabBloco).join('') +
-                  '<th rowspan="2" style="width:80px;text-align:center;vertical-align:bottom;">Nota final</th>' +
-                  '<th rowspan="2" style="min-width:200px;vertical-align:bottom;">Parecer do N1</th>' +
-                  '<th rowspan="2" style="min-width:110px;text-align:right;vertical-align:bottom;">Ações</th>' +
+                  '<th rowspan="2" class="pi1-th-bloco">Nota<div class="pi1-th-bloco-nome">final</div></th>' +
+                  '<th rowspan="2" style="min-width:150px;vertical-align:bottom;">Parecer do N1</th>' +
+                  '<th rowspan="2" style="text-align:right;vertical-align:bottom;">Ações</th>' +
                 '</tr><tr>' +
-                  '<th style="min-width:140px;">Objetivo geral</th>' +
-                  '<th style="min-width:240px;">Degraus D1–D4</th>' +
-                  '<th style="min-width:110px;">Situação</th>' +
-                  '<th style="width:72px;text-align:center;">Nota N1</th>' +
+                  '<th style="min-width:90px;">Objetivo geral</th>' +
+                  '<th>Degraus D1–D4</th>' +
+                  '<th>Situação</th>' +
+                  '<th style="text-align:center;">Nota</th>' +
                 '</tr>';
               })()}
             </thead>
@@ -1054,26 +1053,23 @@
                 return `
                   <tr class="pi1-nota-row" data-id="${p.id}" data-status="${item.status}" data-nome="${escapeHtml(nomeProj).toLowerCase()}" data-integrantes="${escapeHtml(integrantesProj).toLowerCase()}">
                     <td>
-                      <span class="proj-badge" style="font-weight:700;">#${p.id}</span>
-                    </td>
-                    <td>
-                      <strong style="color:var(--text-main);font-size:0.92rem;display:block;margin-bottom:0.2rem;">${escapeHtml(nomeProj)}</strong>
-                      <div style="font-size:0.75rem;color:var(--text-dim);line-height:1.3;">
+                      <strong style="color:var(--text-main);font-size:0.85rem;display:block;margin-bottom:0.15rem;line-height:1.25;"><span class="proj-badge" style="font-weight:700;font-size:0.68rem;padding:0.05rem 0.35rem;margin-right:0.3rem;">#${p.id}</span>${escapeHtml(nomeProj)}</strong>
+                      <div style="font-size:0.7rem;color:var(--text-dim);line-height:1.3;">
                         <i class="fa-solid fa-users" style="color:var(--accent-blue);"></i> ${escapeHtml(integrantesProj)}
                       </div>
                     </td>
                     <td>
                       ${crit.geral_status ? `
-                        <span class="status-tag ${crit.geral_status === 'conforme' ? 'tag-ok' : 'tag-ajuste'}" style="font-size:0.72rem;">
+                        <span class="status-tag ${crit.geral_status === 'conforme' ? 'tag-ok' : 'tag-ajuste'}" style="font-size:0.66rem;padding:0.15rem 0.4rem;">
                           ${crit.geral_status === 'conforme' ? '✔️ Conforme' : '⚠️ Revisar'}
                         </span>
-                        <div style="font-size:0.68rem;color:var(--text-dim);margin-top:0.25rem;">
+                        <div style="font-size:0.62rem;color:var(--text-dim);margin-top:0.2rem;line-height:1.3;">
                           ${crit.geral_verbo ? '✓ Verbo ' : ''}${crit.geral_produto ? '✓ Produto ' : ''}${crit.geral_publico ? '✓ Público ' : ''}${crit.geral_proposito ? '✓ Propósito' : ''}
                         </div>
                       ` : '<span style="font-size:0.75rem;color:var(--text-dim);">Não avaliado</span>'}
                     </td>
                     <td>
-                      <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+                      <div style="display:grid;grid-template-columns:repeat(2,max-content);gap:0.25rem;">
                         <span class="pi1-deg-badge ${crit.esp1_status || 'ausente'}" title="D1: Exploração e Referenciais (${crit.esp1_obs || 'Sem obs'})">
                           D1: ${crit.esp1_status === 'conforme' ? '✔️' : (crit.esp1_status === 'ajustar' ? '⚠️' : '❌')}
                         </span>
@@ -1089,7 +1085,7 @@
                       </div>
                     </td>
                     <td>
-                      <span class="status-tag ${statusClass}" style="font-size:0.72rem;">
+                      <span class="status-tag ${statusClass}" style="font-size:0.66rem;padding:0.15rem 0.4rem;white-space:nowrap;">
                         ${statusLabel}
                       </span>
                     </td>
@@ -1104,19 +1100,19 @@
                       '</td>';
                     })()}
                     <td>
-                      <div style="font-size:0.78rem;color:var(--text-muted);max-width:280px;line-height:1.35;" title="${escapeHtml(a && a.parecer ? a.parecer : '')}">
-                        ${a && a.parecer ? escapeHtml(a.parecer.length > 80 ? a.parecer.substring(0, 80) + '...' : a.parecer) : '<span style="color:var(--text-dim);">Nenhum parecer emitido</span>'}
+                      <div class="pi1-parecer-curto" title="${escapeHtml(a && a.parecer ? a.parecer : '')}">
+                        ${a && a.parecer ? escapeHtml(a.parecer) : '<span style="color:var(--text-dim);">Sem parecer</span>'}
                       </div>
                     </td>
                     <td style="text-align:right;">
-                      <div style="display:flex;gap:0.35rem;justify-content:flex-end;">
+                      <div style="display:flex;gap:0.3rem;justify-content:flex-end;">
                         ${isDocente ? `
-                          <button class="btn-action" onclick="PI1.abrirModalAvaliarObjetivos(${p.id})" style="background:var(--accent-amber);color:#fff;font-size:0.72rem;padding:0.3rem 0.55rem;" title="Avaliar ou editar nota do Projeto #${p.id}">
-                            <i class="fa-solid fa-pen-to-square"></i> Avaliar
+                          <button class="btn-action" onclick="PI1.abrirModalAvaliarObjetivos(${p.id})" style="background:var(--accent-amber);color:#fff;font-size:0.72rem;padding:0.3rem 0.45rem;" title="Avaliar o N1 (Roteiro 1) do Projeto #${p.id}" aria-label="Avaliar o N1 do Projeto #${p.id}">
+                            <i class="fa-solid fa-pen-to-square"></i>
                           </button>
                         ` : ''}
-                        <button class="btn-detail" onclick="openModal(${p.id})" style="font-size:0.72rem;padding:0.3rem 0.55rem;" title="Abrir ficha do Projeto #${p.id}">
-                          <i class="fa-solid fa-eye"></i> Ficha
+                        <button class="btn-detail" onclick="openModal(${p.id})" style="font-size:0.72rem;padding:0.3rem 0.45rem;" title="Abrir ficha do Projeto #${p.id}" aria-label="Abrir ficha do Projeto #${p.id}">
+                          <i class="fa-solid fa-eye"></i>
                         </button>
                       </div>
                     </td>
