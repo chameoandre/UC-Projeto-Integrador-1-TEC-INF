@@ -651,6 +651,12 @@
       border: 1px solid var(--border-color);
     }
 
+    .status-parcial {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--accent-amber);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
     .status-done {
       background: rgba(34, 197, 94, 0.15);
       color: var(--ifsc-green-light);
@@ -1672,6 +1678,11 @@
       font-size: 0.82rem;
       margin-top: auto;
     }
+
+    /* Roteiro não trabalhado no semestre: card em cinza e sem ação (não entra na avaliação) */
+    .roteiro-card.roteiro-card-desabilitado { filter: grayscale(1); opacity: 0.5; }
+    .roteiro-card.roteiro-card-desabilitado:hover { transform: none; box-shadow: none; }
+    .roteiro-card.roteiro-card-desabilitado .roteiro-card-actions a { pointer-events: none; cursor: not-allowed; }
   </style>
 </head>
 <body>
@@ -2036,13 +2047,13 @@
           </div>
 
           <!-- CARD 3: PILAR 2 / ROTEIRO 3 -->
-          <div class="roteiro-card" id="pilar-card-3">
+          <div class="roteiro-card roteiro-card-desabilitado" id="pilar-card-3" aria-disabled="true" title="Conteúdo não trabalhado em aula em 2026-2 e não cobrado na avaliação">
             <div class="roteiro-card-media">
               <img src="figures/pilar2_modelagem_drawio.svg" alt="Pilar 2 - Modelagem Visual draw.io" class="roteiro-card-img" loading="lazy">
             </div>
             <div class="roteiro-top-meta">
               <span class="roteiro-id-badge badge-p2"><i class="fa-solid fa-diagram-project"></i> Pilar #02 • Roteiro 3</span>
-              <span class="status-badge status-pending"><i class="fa-solid fa-calendar-day"></i> Próxima Etapa</span>
+              <span class="status-badge status-pending"><i class="fa-solid fa-ban"></i> Não trabalhado em 2026-2</span>
             </div>
             <h4 class="roteiro-title">Modelagem no draw.io, WBS e Kanban</h4>
             <p class="roteiro-card-desc">Construção da Estrutura Analítica do Projeto (EAP/WBS), fluxogramas de processos, wireframes de interface e diagramas de arquitetura vivos em <code>docs/</code>.</p>
@@ -2058,11 +2069,11 @@
               <span><strong>Foco Prático:</strong> Prototipar wireframes, desenhar arquitetura em <code>.drawio.png</code> e organizar tarefas em Kanban.</span>
             </div>
 
-            <div class="roteiro-card-actions">
-              <a href="https://app.diagrams.net" target="_blank" class="btn-pilar-primary">
+            <div class="roteiro-card-actions" aria-hidden="true">
+              <a tabindex="-1" href="https://app.diagrams.net" target="_blank" class="btn-pilar-primary">
                 <i class="fa-solid fa-pen-ruler"></i> Abrir draw.io
               </a>
-              <a href="https://trello.com" target="_blank" class="btn-pilar-secondary">
+              <a tabindex="-1" href="https://trello.com" target="_blank" class="btn-pilar-secondary">
                 <i class="fa-solid fa-list-check"></i> Trello Kanban
               </a>
             </div>
@@ -2108,7 +2119,7 @@
             </div>
             <div class="roteiro-top-meta">
               <span class="roteiro-id-badge badge-p4"><i class="fa-solid fa-file-lines"></i> Pilar #04 • Roteiro 5</span>
-              <span class="status-badge status-pending"><i class="fa-solid fa-calendar-day"></i> Próxima Etapa</span>
+              <span class="status-badge status-parcial" title="Em 2026-2 cobra-se só o documento criado no template SBC com título, autores, objetivos e uma pequena descrição"><i class="fa-solid fa-circle-half-stroke"></i> Parcial: só o documento no template</span>
             </div>
             <h4 class="roteiro-title">Paper SBC, Checkpoints Experimentais &amp; Eventos</h4>
             <p class="roteiro-card-desc">Redação científica estruturada no Overleaf, coleta empírica de métricas, revisão por pares entre turmas e preparação de submissão (SEPEI, SNCT, COTB).</p>
@@ -3636,7 +3647,7 @@
 
   <!-- Google Identity Services, Configuração e Camada Dinâmica -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="pi1-config.js?v=2.3"></script>
-  <script src="pi1-live.js?v=2.3"></script>
+  <script src="pi1-config.js?v=2.4"></script>
+  <script src="pi1-live.js?v=2.4"></script>
 </body>
 </html>

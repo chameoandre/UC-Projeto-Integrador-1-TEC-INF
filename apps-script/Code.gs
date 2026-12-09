@@ -55,6 +55,11 @@ var CAB_ALTERACOES = ['data', 'projeto', 'email', 'autor', 'campo', 'valor_anter
 var CAB_DEMANDAS = ['id', 'data', 'projeto', 'titulo', 'descricao', 'prazo', 'criado_por', 'status', 'concluida_em', 'evidencia', 'concluida_por', 'pontos', 'criterios'];
 var CAB_AVALIACOES = ['id', 'atualizado_em', 'projeto', 'tipo', 'nota', 'status', 'criterios', 'parecer', 'avaliador'];
 
+// Grade modular de notas (mesmo modelo do PI-II): 5 blocos com pesos que somam 100.
+// N1 Projeto & Objetivos · N2 Resumo das atividades · N3 Documentação do projeto · N4 Pontualidade · N5 Participação
+var PESOS_GRADE_PADRAO = { projeto: 20, resumo: 30, documentacao: 30, pontualidade: 10, participacao: 10 };
+var CHAVES_GRADE = ['projeto', 'resumo', 'documentacao', 'pontualidade', 'participacao'];
+
 // Cache em memória durante a execução
 var MEMO = { controleId: null, usuario: {} };
 
@@ -112,14 +117,14 @@ function doGet(e) {
     var dados = lerProjetos_();
     var registros = lerRegistrosPublicos_();
     var demandas = lerDemandasPublicas_();
-    var avaliacoes = lerAvaliacoesPublicas_();
     return json_({
       ok: true,
       atualizadoEm: dados.atualizadoEm,
       projetos: dados.projetos,
       registros: registros,
       demandas: demandas,
-      avaliacoes: avaliacoes
+      avaliacoes: [], // Notas são privadas: só saem por POST autenticado (whoami / listarAvaliacoes)
+      pesosGrade: lerPesosGrade_()
     });
   } catch (err) {
     return json_({ ok: false, erro: String(err.message || err) });
@@ -140,7 +145,13 @@ function doPost(e) {
 
     // 2. Roteamento de ações
     if (acao === 'whoami') {
-      return json_({ ok: true, usuario: usuarioPrivado_(usuario) });
+      return json_({ ok: true, usuario: usuarioPrivado_(usuario), avaliacoes: lerAvaliacoesUsuario_(usuario), pesosGrade: lerPesosGrade_() });
+    }
+    if (acao === 'listarAvaliacoes') {
+      return json_({ ok: true, avaliacoes: lerAvaliacoesUsuario_(usuario), pesosGrade: lerPesosGrade_() });
+    }
+    if (acao === 'salvarPesosGrade') {
+      return json_(salvarPesosGrade_(usuario, body));
     }
     if (acao === 'solicitarAcesso') {
       return json_(solicitarAcesso_(usuario, body.projeto, body.nome));
@@ -418,6 +429,32 @@ function lerDemandasPublicas_() {
   return list.reverse();
 }
 
+// ============================ PESOS DA GRADE DE NOTAS ============================
+
+function lerPesosGrade_() {
+  try {
+    var raw = PropertiesService.getScriptProperties().getProperty('PESOS_GRADE');
+    if (!raw) return PESOS_GRADE_PADRAO;
+    var p = JSON.parse(raw), out = {};
+    CHAVES_GRADE.forEach(function (k) { out[k] = Number(p[k]) || 0; });
+    return out;
+  } catch (e) {
+    return PESOS_GRADE_PADRAO;
+  }
+}
+
+function salvarPesosGrade_(usuario, body) {
+  if (usuario.papel !== 'docente') throw new Error('Apenas docentes podem alterar os pesos.');
+  var p = body.pesos || {}, novo = {}, soma = 0;
+  CHAVES_GRADE.forEach(function (k) {
+    novo[k] = Math.max(0, Math.round(Number(p[k]) || 0));
+    soma += novo[k];
+  });
+  if (soma !== 100) throw new Error('Os pesos precisam somar 100% (soma atual: ' + soma + '%).');
+  PropertiesService.getScriptProperties().setProperty('PESOS_GRADE', JSON.stringify(novo));
+  return { ok: true, pesosGrade: novo };
+}
+
 // ============================ AVALIAÇÕES & RUBRICAS (ROTEIRO 1) ============================
 
 function salvarAvaliacao_(usuario, body) {
@@ -458,7 +495,17 @@ function salvarAvaliacao_(usuario, body) {
   return { ok: true, id: id, projeto: projId, tipo: tipo, nota: nota, status: status };
 }
 
-function lerAvaliacoesPublicas_() {
+/**
+ * Avaliações visíveis para quem está logado: docente vê todas; estudante ativo vê só as
+ * do(s) próprio(s) projeto(s); visitante ou pendente não vê nenhuma.
+ */
+function lerAvaliacoesUsuario_(usuario) {
+  if (!usuario || usuario.status !== 'ativo') return [];
+  var isDoc = usuario.papel === 'docente';
+  var meus = (usuario.projetos || []).map(String);
+  if (!isDoc && !meus.length) return [];
+  var todos = isDoc || meus.indexOf('*') >= 0;
+
   var ss = getControle_();
   var aba = ss.getSheetByName('avaliacoes');
   if (!aba || aba.getLastRow() < 2) return [];
@@ -466,6 +513,7 @@ function lerAvaliacoesPublicas_() {
   var dados = aba.getDataRange().getValues();
   var list = [];
   for (var i = 1; i < dados.length; i++) {
+    if (!todos && meus.indexOf(String(Number(dados[i][2]))) < 0) continue;
     var rawCriterios = String(dados[i][6] || '{}');
     var criteriosObj = {};
     try {

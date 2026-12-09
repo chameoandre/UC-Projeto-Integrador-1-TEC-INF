@@ -25,3 +25,10 @@
    - É terminantemente proibido remover, omitir ou desvincular o painel de notas em futuras refatorações de `2026-2/index.html`, `2026-2/pi1-live.js` ou scripts de automação.
    - As chamadas `renderNotasTab()`, `filtrarTabelaNotas()` e a exportação em `window.PI1` devem ser preservadas em todos os ciclos de renderização e sincronização.
 
+
+7. **Notas privadas e grade modular (09/12/2026, igual ao PI-II):**
+   - O `GET` público do Apps Script devolve `avaliacoes: []`. As notas só saem por `POST` autenticado (`whoami` e `listarAvaliacoes`, via `lerAvaliacoesUsuario_`): docentes veem todas; estudante ativo vê só o próprio projeto.
+   - A nota final tem 5 blocos com pesos que somam 100 (`PESOS_GRADE_PADRAO` no `Code.gs`, ajustáveis pelo botão **Pesos**): N1 Projeto & Objetivos (nota da avaliação `objetivos`), N2 Resumo das Atividades (rubrica de 5 critérios 0–2), N3 Documentação do Projeto (rubrica de 7 critérios 0–2: link /read/, documento no template SBC, título e autores, objetivos, pequena descrição, repositório no GitHub, trabalhos relacionados na ficha ou no Overleaf. O paper SBC não foi explicado em aula em 2026-2: cobra-se só o documento criado e minimamente preenchido, sem BibTeX nem seções do artigo; Roteiros 3–5 não entram), N4 Pontualidade, N5 Participação.
+   - N2–N5 ficam nos `criterios` da avaliação `objetivos` (`<bloco>_nota`, `_status`, `_obs`; rubricas em `resumo_criterios` e `documentacao_criterios`). Todo salvamento faz merge dos critérios existentes para não apagar outros blocos.
+   - Depois de alterar o `Code.gs`, colar no editor do Apps Script e publicar nova versão (Implantar → Gerenciar implantações → lápis → Nova versão).
+   - O card do Roteiro 3 (draw.io, WBS e Kanban) na aba Roteiros está desabilitado (classe `roteiro-card-desabilitado`, em cinza e sem links ativos): o conteúdo não foi trabalhado em 2026-2 e não entra na avaliação. O GitHub continua cobrado (repositório e link na ficha), porque a turma já viu o assunto em outras unidades.

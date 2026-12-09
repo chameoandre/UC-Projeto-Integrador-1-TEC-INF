@@ -13,6 +13,7 @@
     registros: [],
     demandas: [],
     avaliacoes: [],
+    pesosGrade: null,
     carregando: false
   };
 
@@ -188,6 +189,7 @@
   function logout() {
     state.usuario = null;
     state.idToken = '';
+    state.avaliacoes = [];
     localStorage.removeItem('pi1_google_token');
     renderizarBotaoLogin();
     if (typeof window.renderProjects === 'function') window.renderProjects();
@@ -244,6 +246,8 @@
     var res = await apiCall('whoami');
     if (res.ok && res.usuario) {
       state.usuario = res.usuario;
+      state.avaliacoes = res.avaliacoes || [];
+      if (res.pesosGrade) state.pesosGrade = res.pesosGrade;
       renderizarEstadoUsuario();
       sincronizarRegistros();
     } else {
@@ -349,7 +353,7 @@
           }
           if (data.registros) state.registros = data.registros;
           if (data.demandas) state.demandas = data.demandas;
-          if (data.avaliacoes) state.avaliacoes = data.avaliacoes;
+          if (data.pesosGrade) state.pesosGrade = data.pesosGrade;
         }
       } catch (e) {
         console.warn('Falha ao carregar pela API Apps Script, tentando fallback CSV:', e);
@@ -370,6 +374,9 @@
         console.warn('Falha ao sincronizar CSV direto da planilha:', errCsv);
       }
     }
+
+    // 3. Notas só por POST autenticado (docente: todas; estudante: o próprio projeto)
+    try { await recarregarAvaliacoes(); } catch (eAval) { console.warn('Falha ao carregar avaliações:', eAval); }
 
     if (typeof window.renderProjects === 'function') {
       window.renderProjects();
@@ -885,6 +892,9 @@
               <button class="btn-action" onclick="PI1.sincronizar(true)" style="background:var(--accent-blue);color:#fff;font-size:0.8rem;padding:0.45rem 0.85rem;" title="Atualizar dados da planilha">
                 <i class="fa-solid fa-arrows-rotate"></i> Sincronizar
               </button>
+              <button class="btn-detail" onclick="PI1.abrirModalPesosGrade()" style="font-size:0.8rem;padding:0.45rem 0.85rem;" title="Ajustar os pesos dos 5 blocos">
+                <i class="fa-solid fa-scale-balanced"></i> Pesos
+              </button>
             ` : `
               <button class="btn-action" onclick="PI1.sincronizar(true)" style="background:var(--chip-bg);color:var(--text-main);border:1px solid var(--border-color);font-size:0.8rem;padding:0.45rem 0.85rem;">
                 <i class="fa-solid fa-arrows-rotate"></i> Atualizar
@@ -922,6 +932,7 @@
               </div>
             </div>
 
+            ${boletimGradeHtml(avaliacaoMeuProjeto.avaliacao)}
             ${avaliacaoMeuProjeto.avaliacao && avaliacaoMeuProjeto.avaliacao.parecer ? `
               <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;padding:0.85rem 1.15rem;margin-bottom:0.75rem;">
                 <strong style="font-size:0.85rem;color:var(--accent-blue);display:flex;align-items:center;gap:0.35rem;margin-bottom:0.35rem;">
@@ -975,7 +986,7 @@
           </div>
           <div class="pi1-kpi-card">
             <span class="pi1-kpi-val" style="color:var(--accent-blue);">${mediaNotas}</span>
-            <span class="pi1-kpi-lbl">Média da Turma</span>
+            <span class="pi1-kpi-lbl">Média N1 (Roteiro 1)</span>
           </div>
         </div>
 
@@ -1005,7 +1016,8 @@
                 <th style="min-width:140px;">Objetivo Geral</th>
                 <th style="min-width:240px;">4 Degraus Específicos</th>
                 <th style="min-width:110px;">Status</th>
-                <th style="width:90px;text-align:center;">Nota</th>
+                ${BLOCOS_GRADE.map(function (b) { var w = pesosGradeAtuais(); return '<th style="width:72px;text-align:center;" title="' + escapeHtml(b.nome) + '">' + b.n + '<div style="font-size:0.65rem;font-weight:400;">' + w[b.k] + '%</div></th>'; }).join('')}
+                <th style="width:80px;text-align:center;">Final</th>
                 <th style="min-width:200px;">Parecer Orientador</th>
                 <th style="min-width:110px;text-align:right;">Ações</th>
               </tr>
@@ -1064,11 +1076,16 @@
                         ${statusLabel}
                       </span>
                     </td>
-                    <td style="text-align:center;">
-                      <span class="pi1-nota-val ${notaClass}">
-                        ${notaTxt}
-                      </span>
-                    </td>
+                    ${(function () {
+                      var cg = calcularNotaFinalGrade(a);
+                      return BLOCOS_GRADE.map(function (b) {
+                        return '<td style="text-align:center;">' + celulaBlocoGrade(p.id, b, cg.notas[b.k], isDocente) + '</td>';
+                      }).join('') +
+                      '<td style="text-align:center;" title="' + (cg.parcial ? 'Parcial: ' + cg.pesoUsado + '% avaliado. Projeção: ' + fmtNotaGrade(cg.projecao) : 'Nota final') + '">' +
+                        '<span class="pi1-nota-val ' + (cg.final === null ? '' : (cg.final >= 7 ? 'excelente' : 'ajuste')) + '">' + fmtNotaGrade(cg.final) + '</span>' +
+                        (cg.parcial ? '<div style="font-size:0.62rem;color:var(--text-dim);">parcial</div>' : '') +
+                      '</td>';
+                    })()}
                     <td>
                       <div style="font-size:0.78rem;color:var(--text-muted);max-width:280px;line-height:1.35;" title="${escapeHtml(a && a.parecer ? a.parecer : '')}">
                         ${a && a.parecer ? escapeHtml(a.parecer.length > 80 ? a.parecer.substring(0, 80) + '...' : a.parecer) : '<span style="color:var(--text-dim);">Nenhum parecer emitido</span>'}
@@ -1814,7 +1831,9 @@
       btn.disabled = true;
       btn.innerText = 'Salvando avaliação...';
 
-      var criteriosObj = {
+      // Preserva os blocos N2–N5 já lançados nos critérios desta avaliação
+      var avalAnterior = avaliacaoBaseProjeto(projId);
+      var criteriosObj = Object.assign({}, (avalAnterior && avalAnterior.criterios) || {}, {
         geral_status: document.getElementById('pi1-eval-geral-status').value,
         geral_verbo: document.getElementById('crit-geral-verbo').checked,
         geral_produto: document.getElementById('crit-geral-produto').checked,
@@ -1828,7 +1847,7 @@
         esp3_obs: document.getElementById('crit-esp3-obs').value.trim(),
         esp4_status: document.getElementById('crit-esp4-status').value,
         esp4_obs: document.getElementById('crit-esp4-obs').value.trim()
-      };
+      });
 
       var payload = {
         projeto: projId,
@@ -1858,6 +1877,301 @@
     modal.classList.add('open');
   }
 
+  // ============================ GRADE MODULAR DE NOTAS (N1–N5, mesmo modelo do PI-II) ============================
+  // Os blocos N2–N5 ficam guardados nos critérios da avaliação 'objetivos' do projeto
+  // (chaves <bloco>_nota, <bloco>_status, <bloco>_obs), sem mudar a estrutura da aba 'avaliacoes'.
+
+  var BLOCOS_GRADE = [
+    { k: 'projeto', n: 'N1', nome: 'Projeto & Objetivos', desc: 'Rubrica do Roteiro 1: objetivo geral e degraus D1–D4.' },
+    { k: 'resumo', n: 'N2', nome: 'Resumo das Atividades', desc: 'Resumo do semestre entregue pela equipe no SIGAA.' },
+    { k: 'documentacao', n: 'N3', nome: 'Documentação do Projeto', desc: 'Link do documento no template SBC minimamente preenchido, repositório no GitHub e trabalhos relacionados: o que foi dado nos Roteiros 1 e 2.' },
+    { k: 'pontualidade', n: 'N4', nome: 'Pontualidade', desc: 'Entregas e checkpoints dentro do prazo.' },
+    { k: 'participacao', n: 'N5', nome: 'Participação', desc: 'Assiduidade, mentorias e registros no dashboard.' }
+  ];
+  var PESOS_GRADE_PADRAO = { projeto: 20, resumo: 30, documentacao: 30, pontualidade: 10, participacao: 10 };
+
+  // Rubrica do N2: 5 critérios de 0 a 2 pontos, convertidos proporcionalmente para 0–10.
+  var CRITERIOS_RESUMO = [
+    { k: 'cobertura', rotulo: 'Cobre o semestre inteiro', desc: 'Relata as etapas do projeto do início ao fim, e não só o conteúdo do artigo.' },
+    { k: 'coerencia', rotulo: 'Coerente com o dashboard', desc: 'Objetivo geral, degraus D1–D4 e links batem com a ficha do projeto.' },
+    { k: 'evidencias', rotulo: 'Evidências do que foi feito', desc: 'Links (GitHub, Overleaf, Pages), datas, fotos, testes ou dados coletados.' },
+    { k: 'acabamento', rotulo: 'Texto finalizado pela equipe', desc: 'Sem marcadores de modelo ([COMPLETAR]) nem seções vazias.' },
+    { k: 'reflexao', rotulo: 'Aprendizados e próximos passos', desc: 'O que a equipe aprendeu, dificuldades enfrentadas e continuidade.' }
+  ];
+
+  // Rubrica do N3: só o que foi dado em aula (Roteiro 1, devolutiva dos objetivos e Roteiro 2).
+  // O paper SBC não foi explicado em aula: cobra-se apenas o documento criado no template e
+  // minimamente preenchido (título, autores, objetivos e uma pequena descrição), com link de leitura.
+  // Roteiros 3, 4 e 5 (draw.io, README/Pages, artigo completo e experimentos) não entram.
+  // Critério sem resposta fica fora da conta (nota proporcional aos critérios avaliados).
+  var CRITERIOS_DOCUMENTACAO = [
+    { k: 'link', rotulo: 'Link de leitura do Overleaf', desc: 'Link /read/ na ficha do projeto, abrindo para qualquer pessoa (Roteiro 1, passo 2.4).' },
+    { k: 'template', rotulo: 'Documento no template SBC', desc: 'Projeto criado no Overleaf a partir do modelo SBC/COTB, com as informações do projeto no lugar do texto de exemplo (Roteiro 1, passo 2.1).' },
+    { k: 'cabecalho', rotulo: 'Título e autores', desc: 'Título do projeto, nomes completos dos integrantes, filiação IFSC Câmpus Garopaba e orientador (Roteiro 1, passo 2.3).' },
+    { k: 'objetivos', rotulo: 'Objetivos no documento', desc: 'Objetivo geral e degraus D1–D4, já com as correções da devolutiva, no documento e na ficha (Roteiro 1 e devolutiva).' },
+    { k: 'descricao', rotulo: 'Pequena descrição do projeto', desc: 'Um parágrafo dizendo qual problema o projeto resolve, para quem e o que será desenvolvido.' },
+    { k: 'github', rotulo: 'Repositório no GitHub', desc: 'Repositório criado e link na ficha do projeto (demanda de reescrita dos objetivos, item 6).' },
+    { k: 'relacionados', rotulo: 'Trabalhos relacionados', desc: 'Pelo menos 2 trabalhos analisados com o tripé (o que fizeram, como fizeram, diferencial do projeto), registrados na ficha do dashboard ou no Overleaf (Roteiro 2).' }
+  ];
+  var RUBRICAS_GRADE = { resumo: CRITERIOS_RESUMO, documentacao: CRITERIOS_DOCUMENTACAO };
+
+  function parseNotaGrade(v, max) {
+    if (v === null || v === undefined) return null;
+    var s = String(v).trim().replace(',', '.');
+    if (!s) return null;
+    var n = parseFloat(s);
+    return isNaN(n) ? null : Math.max(0, Math.min(max || 10, n));
+  }
+
+  // Arredonda meio para cima (8,85 vira 8,9) sem o erro de ponto flutuante do toFixed.
+  function fmtNotaGrade(n) {
+    if (n === null || n === undefined || isNaN(n)) return '—';
+    return (Math.round((Number(n) + 1e-9) * 10) / 10).toFixed(1).replace('.', ',');
+  }
+
+  function pesosGradeAtuais() {
+    var p = state.pesosGrade || {}, out = {}, soma = 0;
+    BLOCOS_GRADE.forEach(function (b) { out[b.k] = Number(p[b.k]) || 0; soma += out[b.k]; });
+    return soma === 100 ? out : Object.assign({}, PESOS_GRADE_PADRAO);
+  }
+
+  function avaliacaoBaseProjeto(projId) {
+    return (state.avaliacoes || []).find(function (a) {
+      return Number(a.projeto) === Number(projId) && (a.tipo === 'objetivos' || !a.tipo);
+    }) || null;
+  }
+
+  function notasDosBlocos(aval) {
+    var crit = (aval && aval.criterios) ? aval.criterios : {};
+    var notas = {};
+    BLOCOS_GRADE.forEach(function (b) {
+      notas[b.k] = b.k === 'projeto' ? parseNotaGrade(aval && aval.nota) : parseNotaGrade(crit[b.k + '_nota']);
+    });
+    return notas;
+  }
+
+  /** Nota final ponderada: acumulado sobre 100% e projeção se o aproveitamento se mantiver. */
+  function calcularNotaFinalGrade(aval) {
+    var w = pesosGradeAtuais(), notas = notasDosBlocos(aval);
+    var soma = 0, pesoUsado = 0, pesoTotal = 0, preenchidos = 0, ativos = 0;
+    BLOCOS_GRADE.forEach(function (b) {
+      var pk = w[b.k] || 0;
+      if (pk <= 0) return;
+      ativos++;
+      pesoTotal += pk;
+      if (notas[b.k] !== null) { soma += notas[b.k] * pk; pesoUsado += pk; preenchidos++; }
+    });
+    return {
+      notas: notas,
+      final: (pesoTotal > 0 && preenchidos > 0) ? soma / pesoTotal : null,
+      projecao: pesoUsado > 0 ? soma / pesoUsado : null,
+      parcial: preenchidos > 0 && preenchidos < ativos,
+      pesoUsado: pesoUsado
+    };
+  }
+
+  function celulaBlocoGrade(projId, bloco, nota, isDocente) {
+    var cls = nota === null ? '' : (nota >= 7 ? 'excelente' : 'ajuste');
+    var txt = '<span class="pi1-nota-val ' + cls + '">' + fmtNotaGrade(nota) + '</span>';
+    if (!isDocente) return txt;
+    return '<button type="button" class="btn-detail" style="font-size:0.72rem;padding:0.2rem 0.45rem;" ' +
+      'onclick="PI1.abrirModalAvaliarBloco(' + Number(projId) + ',\'' + bloco.k + '\')" ' +
+      'title="' + bloco.n + ' · ' + escapeHtml(bloco.nome) + ' — clique para avaliar">' + txt + '</button>';
+  }
+
+  function boletimGradeHtml(aval) {
+    var c = calcularNotaFinalGrade(aval), w = pesosGradeAtuais();
+    return '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin:0.75rem 0;">' +
+      BLOCOS_GRADE.map(function (b) {
+        return '<div style="flex:1;min-width:110px;padding:0.5rem 0.65rem;border:1px solid var(--border-color);border-radius:8px;">' +
+          '<div style="font-size:0.7rem;color:var(--text-dim);font-weight:600;">' + b.n + ' · ' + escapeHtml(b.nome) + ' (' + w[b.k] + '%)</div>' +
+          '<div style="font-size:1.1rem;font-weight:700;">' + (c.notas[b.k] === null ? 'Em avaliação' : fmtNotaGrade(c.notas[b.k])) + '</div></div>';
+      }).join('') +
+      '<div style="flex:1;min-width:110px;padding:0.5rem 0.65rem;border:2px solid var(--accent-amber);border-radius:8px;">' +
+        '<div style="font-size:0.7rem;color:var(--text-dim);font-weight:600;">' + (c.parcial ? 'Acumulado (' + c.pesoUsado + '%)' : 'Nota final') + '</div>' +
+        '<div style="font-size:1.1rem;font-weight:700;">' + fmtNotaGrade(c.final) + '</div></div>' +
+    '</div>';
+  }
+
+  /** Recarrega as avaliações pelo POST autenticado (o GET público não traz notas). */
+  async function recarregarAvaliacoes() {
+    if (!state.idToken || !state.usuario || state.usuario.status !== 'ativo') { state.avaliacoes = []; return; }
+    var res = await apiCall('listarAvaliacoes');
+    if (res.ok) {
+      state.avaliacoes = res.avaliacoes || [];
+      if (res.pesosGrade) state.pesosGrade = res.pesosGrade;
+    }
+  }
+
+  function abrirModalAvaliarBloco(projId, chave) {
+    if (!state.usuario || state.usuario.papel !== 'docente') { alert('Apenas docentes podem lançar notas.'); return; }
+    if (chave === 'projeto') { abrirModalAvaliarObjetivos(projId); return; }
+    var bloco = BLOCOS_GRADE.find(function (b) { return b.k === chave; });
+    var proj = (window.projectsData || []).find(function (p) { return p.id === Number(projId); });
+    var modal = document.getElementById('projectModal');
+    var modalContent = document.getElementById('modalContent');
+    if (!bloco || !proj || !modal || !modalContent) return;
+
+    var aval = avaliacaoBaseProjeto(projId);
+    var crit = (aval && aval.criterios) ? aval.criterios : {};
+    var listaRubrica = RUBRICAS_GRADE[chave] || null;
+    var rubrica = listaRubrica ? (crit[chave + '_criterios'] || {}) : null;
+    var opcoes = ['', '0', '1', '1.5', '2'];
+
+    modalContent.innerHTML = `
+      <div style="margin-bottom:1rem;">
+        <span class="proj-badge">${bloco.n} · ${escapeHtml(bloco.nome.toUpperCase())}</span>
+        <h2 style="font-size:1.3rem;font-weight:700;margin-top:0.4rem;color:var(--text-main);">#${proj.id} ${escapeHtml(proj.title)}</h2>
+        <div style="color:var(--accent-cyan);font-size:0.85rem;"><i class="fa-solid fa-users"></i> ${escapeHtml(proj.team)}</div>
+        <p style="font-size:0.82rem;color:var(--text-muted);margin:0.4rem 0 0;">${escapeHtml(bloco.desc)}</p>
+      </div>
+      <form id="pi1-form-bloco" class="pi1-form">
+        ${rubrica ? listaRubrica.map(function (c) {
+          var atual = rubrica[c.k] != null ? String(rubrica[c.k]).replace(',', '.') : '';
+          return `
+            <div class="pi1-form-group" style="margin-bottom:0.6rem;">
+              <label>${escapeHtml(c.rotulo)} <span style="font-weight:400;color:var(--text-dim);">(0 a 2)</span></label>
+              <div style="font-size:0.75rem;color:var(--text-dim);margin-bottom:0.25rem;">${escapeHtml(c.desc)}</div>
+              <select id="pi1-bloco-crit-${c.k}" class="pi1-bloco-crit">
+                ${opcoes.map(function (o) { return '<option value="' + o + '"' + (o === atual ? ' selected' : '') + '>' + (o ? o.replace('.', ',') : '— não avaliado') + '</option>'; }).join('')}
+              </select>
+            </div>`;
+        }).join('') : ''}
+        <div class="pi1-form-row" style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+          <div class="pi1-form-group" style="flex:1;min-width:140px;">
+            <label>Nota ${bloco.n} (0 a 10)</label>
+            <input type="text" id="pi1-bloco-nota" value="${escapeHtml(String(crit[chave + '_nota'] || ''))}" placeholder="Ex: 8,5" ${rubrica ? 'readonly title="Calculada pela rubrica"' : ''} />
+          </div>
+          <div class="pi1-form-group" style="flex:1;min-width:140px;">
+            <label>Situação</label>
+            <select id="pi1-bloco-status">
+              ${[['conforme', 'Conforme'], ['ajustar', 'Requer ajustes'], ['pendente', 'Pendente / não entregue']].map(function (s) {
+                return '<option value="' + s[0] + '"' + ((crit[chave + '_status'] || 'pendente') === s[0] ? ' selected' : '') + '>' + s[1] + '</option>';
+              }).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="pi1-form-group">
+          <label>Parecer do ${bloco.n} (visível para a equipe)</label>
+          <textarea id="pi1-bloco-obs" rows="4">${escapeHtml(crit[chave + '_obs'] || '')}</textarea>
+        </div>
+        <div class="pi1-modal-footer">
+          <button type="button" class="btn-detail" onclick="closeModal()">Cancelar</button>
+          <button type="submit" class="btn-action" style="background:var(--ifsc-green);color:#fff;" id="pi1-btn-submit-bloco">
+            <i class="fa-solid fa-floppy-disk"></i> Salvar ${bloco.n}
+          </button>
+        </div>
+      </form>
+    `;
+
+    function rubricaColetada() {
+      var mapa = {}, soma = 0, preenchidos = 0;
+      listaRubrica.forEach(function (c) {
+        var v = parseNotaGrade(document.getElementById('pi1-bloco-crit-' + c.k).value, 2);
+        if (v !== null) { mapa[c.k] = v; soma += v; preenchidos++; }
+      });
+      return { mapa: mapa, nota: preenchidos ? (soma / (preenchidos * 2)) * 10 : null };
+    }
+    if (rubrica) {
+      Array.prototype.forEach.call(document.querySelectorAll('.pi1-bloco-crit'), function (sel) {
+        sel.onchange = function () {
+          var r = rubricaColetada();
+          document.getElementById('pi1-bloco-nota').value = r.nota === null ? '' : fmtNotaGrade(r.nota);
+        };
+      });
+    }
+
+    document.getElementById('pi1-form-bloco').onsubmit = async function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('pi1-btn-submit-bloco');
+      var notaTxt = document.getElementById('pi1-bloco-nota').value.trim();
+      if (notaTxt && parseNotaGrade(notaTxt) === null) { alert('Nota inválida. Use um número de 0 a 10.'); return; }
+      btn.disabled = true;
+      btn.innerText = 'Salvando...';
+
+      var atual = avaliacaoBaseProjeto(projId);
+      var critNovo = Object.assign({}, (atual && atual.criterios) || {});
+      critNovo[chave + '_nota'] = notaTxt.replace('.', ',');
+      critNovo[chave + '_status'] = document.getElementById('pi1-bloco-status').value;
+      critNovo[chave + '_obs'] = document.getElementById('pi1-bloco-obs').value.trim();
+      if (rubrica) critNovo[chave + '_criterios'] = rubricaColetada().mapa;
+
+      var res = await apiCall('salvarAvaliacao', {
+        projeto: projId,
+        tipo: 'objetivos',
+        nota: atual && atual.nota != null ? String(atual.nota) : '',
+        status: atual && atual.status ? atual.status : 'pendente',
+        criterios: critNovo,
+        parecer: atual && atual.parecer ? atual.parecer : ''
+      });
+      if (res.ok) {
+        if (typeof window.showToast === 'function') window.showToast(bloco.n + ' do Projeto #' + projId + ' salvo.');
+        if (typeof window.closeModal === 'function') window.closeModal();
+        await recarregarAvaliacoes();
+        renderNotasTab();
+      } else {
+        alert('Erro ao salvar: ' + (res.erro || 'falha na requisição'));
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Salvar ' + bloco.n;
+      }
+    };
+
+    modal.classList.add('open');
+  }
+
+  function abrirModalPesosGrade() {
+    if (!state.usuario || state.usuario.papel !== 'docente') return;
+    var modal = document.getElementById('projectModal');
+    var modalContent = document.getElementById('modalContent');
+    if (!modal || !modalContent) return;
+    var w = pesosGradeAtuais();
+
+    modalContent.innerHTML = `
+      <div style="margin-bottom:1rem;">
+        <span class="proj-badge">PESOS DA NOTA FINAL</span>
+        <p style="font-size:0.85rem;color:var(--text-muted);margin:0.4rem 0 0;">Os cinco pesos precisam somar 100%. Valem para todas as equipes.</p>
+      </div>
+      <form id="pi1-form-pesos" class="pi1-form">
+        ${BLOCOS_GRADE.map(function (b) {
+          return '<div class="pi1-form-group"><label>' + b.n + ' · ' + escapeHtml(b.nome) + ' (%)</label>' +
+            '<input type="number" min="0" max="100" step="1" id="pi1-peso-' + b.k + '" value="' + w[b.k] + '" /></div>';
+        }).join('')}
+        <div id="pi1-pesos-soma" style="font-size:0.85rem;margin:0.5rem 0;"></div>
+        <div class="pi1-modal-footer">
+          <button type="button" class="btn-detail" onclick="closeModal()">Cancelar</button>
+          <button type="submit" class="btn-action" style="background:var(--ifsc-green);color:#fff;" id="pi1-btn-submit-pesos">
+            <i class="fa-solid fa-floppy-disk"></i> Salvar pesos
+          </button>
+        </div>
+      </form>
+    `;
+
+    function lerPesos() {
+      var p = {}, soma = 0;
+      BLOCOS_GRADE.forEach(function (b) { p[b.k] = Math.max(0, Math.round(Number(document.getElementById('pi1-peso-' + b.k).value) || 0)); soma += p[b.k]; });
+      document.getElementById('pi1-pesos-soma').textContent = 'Soma: ' + soma + '%' + (soma === 100 ? '' : ' — precisa ser 100%');
+      return { pesos: p, soma: soma };
+    }
+    Array.prototype.forEach.call(modalContent.querySelectorAll('input[type=number]'), function (inp) { inp.oninput = lerPesos; });
+    lerPesos();
+
+    document.getElementById('pi1-form-pesos').onsubmit = async function (e) {
+      e.preventDefault();
+      var lido = lerPesos();
+      if (lido.soma !== 100) return;
+      var res = await apiCall('salvarPesosGrade', { pesos: lido.pesos });
+      if (res.ok) {
+        state.pesosGrade = res.pesosGrade;
+        if (typeof window.closeModal === 'function') window.closeModal();
+        renderNotasTab();
+      } else {
+        alert('Erro ao salvar pesos: ' + (res.erro || 'falha na requisição'));
+      }
+    };
+
+    modal.classList.add('open');
+  }
+
   // ============================ HOOKS DE INTERFACE ============================
 
   window.PI1 = {
@@ -1876,6 +2190,9 @@
     decidirAcesso: decidirAcesso,
     abrirModalDevolutiva: abrirModalDevolutiva,
     abrirModalAvaliarObjetivos: abrirModalAvaliarObjetivos,
+    abrirModalAvaliarBloco: abrirModalAvaliarBloco,
+    abrirModalPesosGrade: abrirModalPesosGrade,
+    calcularNotaFinalGrade: calcularNotaFinalGrade,
     decomporObjetivos: decomporObjetivos,
     comporObjetivos: comporObjetivos,
     sincronizar: sincronizarRegistros,
