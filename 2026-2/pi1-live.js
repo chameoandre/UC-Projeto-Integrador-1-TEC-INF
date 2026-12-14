@@ -484,7 +484,8 @@
         nextSteps: col(22, 'Definição do escopo, repositório GitHub e artigo Overleaf.'),
         difficulties: col(23, 'Nenhuma dificuldade reportada no momento.'),
         technologies: col(24, 'A definir').split(/[,;]/).map(function (t) { return t.trim(); }).filter(Boolean),
-        observations: col(25, '')
+        observations: col(25, ''),
+        resumo: col(26, '')
       });
     }
     return projs;
@@ -1512,6 +1513,12 @@
         </div>
 
         <div class="pi1-form-group">
+          <label><i class="fa-solid fa-clipboard-list" style="color:var(--ifsc-green);"></i> Resumo das Atividades (Google Docs) *</label>
+          <input type="url" id="pi1-ficha-resumo" value="${escapeHtml(proj.resumo || '')}" placeholder="https://docs.google.com/document/d/..." />
+          <span class="pi1-form-hint" style="color:var(--ifsc-green);"><i class="fa-solid fa-lock-open"></i> No Google Docs: Compartilhar > Acesso geral > Qualquer pessoa com o link > Leitor. Um documento por grupo, com o que foi feito no semestre (do início ao fim), links e datas, e os aprendizados.</span>
+        </div>
+
+        <div class="pi1-form-group">
           <label><i class="fa-solid fa-book" style="color:var(--accent-cyan);"></i> Trabalhos Relacionados (COTB / SBC) *</label>
           <textarea id="pi1-ficha-relatedWorks" rows="3" placeholder="Ex: 1) Silva et al. (2023) - Propôs um app de... Nosso projeto diferencia-se por... 2) Souza (2024)...">${escapeHtml(proj.relatedWorks && proj.relatedWorks !== 'Pendente de inserção pela equipe.' ? proj.relatedWorks : '')}</textarea>
           <span class="pi1-form-hint">Descreva os 2 artigos encontrados nos anais do Computer on the Beach.</span>
@@ -1552,6 +1559,12 @@
         return;
       }
 
+      var resumoUrl = document.getElementById('pi1-ficha-resumo').value.trim();
+      if (resumoUrl && !/^https:\/\/(docs|drive)\.google\.com\//.test(resumoUrl)) {
+        alert('Atenção: o Resumo das atividades deve ser um link do Google Docs (docs.google.com).\nNo Google Docs: Compartilhar > Qualquer pessoa com o link > Leitor.');
+        return;
+      }
+
       btn.disabled = true;
       btn.innerText = 'Salvando na planilha...';
 
@@ -1565,6 +1578,7 @@
       var campos = {
         objective: objFinal,
         relatorio: ovUrl,
+        resumo: resumoUrl,
         relatedWorks: document.getElementById('pi1-ficha-relatedWorks').value.trim(),
         github: document.getElementById('pi1-ficha-github').value.trim(),
         canva: document.getElementById('pi1-ficha-canva').value.trim(),
@@ -1588,6 +1602,7 @@
         Object.assign(proj, {
           objective: campos.objective || proj.objective,
           overleaf: campos.relatorio || proj.overleaf,
+          resumo: campos.resumo || proj.resumo,
           relatedWorks: campos.relatedWorks || proj.relatedWorks,
           github: campos.github || proj.github,
           canva: campos.canva || proj.canva,
@@ -2078,6 +2093,10 @@
         <h2 style="font-size:1.3rem;font-weight:700;margin-top:0.4rem;color:var(--text-main);">#${proj.id} ${escapeHtml(proj.title)}</h2>
         <div style="color:var(--accent-cyan);font-size:0.85rem;"><i class="fa-solid fa-users"></i> ${escapeHtml(proj.team)}</div>
         <p style="font-size:0.82rem;color:var(--text-muted);margin:0.4rem 0 0;">${escapeHtml(bloco.desc)}</p>
+        ${chave === 'resumo' ? (proj.resumo
+          ? '<a href="' + escapeHtml(proj.resumo) + '" target="_blank" class="link-btn active" style="display:inline-flex;margin-top:0.5rem;"><i class="fa-solid fa-clipboard-list"></i> Abrir o Resumo do grupo</a>'
+          : '<p style="font-size:0.8rem;color:var(--accent-amber);margin:0.5rem 0 0;"><i class="fa-solid fa-clock"></i> O grupo ainda não colocou o link do Resumo na ficha.</p>') : ''}
+        ${chave === 'documentacao' && proj.overleaf ? '<a href="' + escapeHtml(proj.overleaf) + '" target="_blank" class="link-btn active" style="display:inline-flex;margin-top:0.5rem;"><i class="fa-solid fa-file-code"></i> Abrir o Overleaf do grupo</a>' : ''}
       </div>
       <form id="pi1-form-bloco" class="pi1-form">
         ${rubrica ? listaRubrica.map(function (c) {

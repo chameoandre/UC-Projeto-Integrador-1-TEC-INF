@@ -2909,6 +2909,9 @@
                 <a href="${p.overleaf || '#'}" target="_blank" class="link-btn ${hasOverleaf ? 'active' : 'disabled'}">
                   <i class="fa-solid fa-file-code"></i> ${hasOverleaf ? 'Overleaf' : 'Sem Overleaf'}
                 </a>
+                <a href="${p.resumo || '#'}" target="_blank" class="link-btn ${p.resumo ? 'active' : 'disabled'}" title="Resumo das atividades do semestre (Google Docs)">
+                  <i class="fa-solid fa-clipboard-list"></i> ${p.resumo ? 'Resumo' : 'Sem Resumo'}
+                </a>
                 <a href="${p.canva || '#'}" target="_blank" class="link-btn ${hasCanva ? 'active' : 'disabled'}">
                   <i class="fa-solid fa-diagram-project"></i> ${hasCanva ? 'Diagrama' : 'Sem Diagrama'}
                 </a>
@@ -3648,6 +3651,6 @@
   <!-- Google Identity Services, Configuração e Camada Dinâmica -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="pi1-config.js?v=2.4"></script>
-  <script src="pi1-live.js?v=2.6"></script>
+  <script src="pi1-live.js?v=2.7"></script>
 </body>
 </html>

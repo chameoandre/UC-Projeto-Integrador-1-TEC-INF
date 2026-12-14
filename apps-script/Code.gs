@@ -40,12 +40,13 @@ var COL = {
   id: 1, title: 2, team: 3, objective: 4, github: 5, relatorio: 6, canva: 7, pitch: 8,
   relatedWorks: 9, exp1: 10, exp1res: 11, exp2: 12, exp2res: 13, exp3: 14, exp3res: 15,
   exp4: 16, exp4res: 17, paper1: 18, paper2: 19, paper3: 20, paper4: 21,
-  advances: 22, nextSteps: 23, difficulties: 24, techs: 25, observations: 26
+  advances: 22, nextSteps: 23, difficulties: 24, techs: 25, observations: 26,
+  resumo: 27 // coluna AA: link de leitura do Google Docs com o Resumo das atividades (14/12/2026)
 };
 var CAMPOS_ALUNO = ['objective', 'github', 'relatorio', 'canva', 'pitch', 'relatedWorks',
-  'exp1', 'exp1res', 'exp2', 'exp2res', 'exp3', 'exp3res', 'exp4', 'exp4res', 'techs'];
+  'exp1', 'exp1res', 'exp2', 'exp2res', 'exp3', 'exp3res', 'exp4', 'exp4res', 'techs', 'resumo'];
 var CAMPOS_DOCENTE = CAMPOS_ALUNO.concat(['title', 'team', 'paper1', 'paper2', 'paper3', 'paper4', 'observations']);
-var CAMPOS_URL = ['github', 'relatorio', 'canva', 'pitch'];
+var CAMPOS_URL = ['github', 'relatorio', 'canva', 'pitch', 'resumo'];
 var TIPOS = ['avanco', 'experimento', 'artigo', 'dificuldade', 'outro'];
 
 var CAB_MEMBROS = ['email', 'nome', 'projetos', 'papel', 'status', 'solicitado_em', 'decidido_por'];
@@ -572,6 +573,9 @@ function atualizarFicha_(usuario, body) {
         if (campo === 'relatorio' && novoValor.indexOf('overleaf.com') >= 0 && novoValor.indexOf('/read/') === -1) {
           throw new Error('O link do Overleaf deve ser o link de LEITURA (/read/). No Overleaf, clique em Share > Anyone with this link can view.');
         }
+        if (campo === 'resumo' && !/^https:\/\/(docs|drive)\.google\.com\//.test(novoValor)) {
+          throw new Error('O Resumo das atividades deve ser um link do Google Docs (docs.google.com) aberto para leitura: Compartilhar > Qualquer pessoa com o link > Leitor.');
+        }
       }
       if (valorAntigo !== novoValor) {
         abaPub.getRange(linha, COL[campo]).setValue(novoValor);
@@ -898,6 +902,7 @@ function lerProjetos_() {
       objective: String(row[COL.objective - 1] || 'Objetivo em consolidação junto aos docentes orientadores.'),
       github: String(row[COL.github - 1] || ''),
       overleaf: String(row[COL.relatorio - 1] || ''),
+      resumo: String(row[COL.resumo - 1] || ''),
       canva: String(row[COL.canva - 1] || ''),
       pitch: String(row[COL.pitch - 1] || ''),
       relatedWorks: String(row[COL.relatedWorks - 1] || 'Pendente de inserção pela equipe.'),
