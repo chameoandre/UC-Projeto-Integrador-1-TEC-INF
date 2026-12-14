@@ -2054,7 +2054,7 @@
   var CRITERIOS_DOCUMENTACAO = [
     { k: 'link', rotulo: 'Link do artigo na ficha', desc: 'Link do documento (Overleaf ou, em 2026-2, Google Docs) registrado na ficha e abrindo para o professor. O de leitura é só recomendado.' },
     { k: 'template', rotulo: 'Documento no template SBC', desc: 'Projeto criado no Overleaf a partir do modelo SBC/COTB, com as informações do projeto no lugar do texto de exemplo (Roteiro 1, passo 2.1). Se o grupo entregou em Google Docs (aceito em 2026-2), deixe este critério sem nota: ele sai da conta.' },
-    { k: 'cabecalho', rotulo: 'Título e autores', desc: 'Título do projeto, nomes completos dos integrantes, filiação IFSC Câmpus Garopaba e orientador (Roteiro 1, passo 2.3).' },
+    { k: 'cabecalho', rotulo: 'Título do projeto', desc: 'Título do projeto no documento. Em 2026-2 (14/12) nomes dos integrantes, filiação e orientador são recomendados, mas não obrigatórios.' },
     { k: 'objetivos', rotulo: 'Objetivos no documento', desc: 'Objetivo geral e degraus D1–D4, já com as correções da devolutiva, no documento e na ficha (Roteiro 1 e devolutiva).' },
     { k: 'descricao', rotulo: 'Pequena descrição do projeto', desc: 'Um parágrafo dizendo qual problema o projeto resolve, para quem e o que será desenvolvido.' },
     { k: 'github', rotulo: 'Repositório no GitHub', desc: 'Repositório criado e link na ficha do projeto (demanda de reescrita dos objetivos, item 6).' },
