@@ -1507,15 +1507,15 @@
         </div>
 
         <div class="pi1-form-group">
-          <label><i class="fa-solid fa-file-lines" style="color:var(--accent-amber);"></i> Link de Leitura do Overleaf (/read/) *</label>
-          <input type="url" id="pi1-ficha-overleaf" value="${escapeHtml(proj.overleaf || '')}" placeholder="https://www.overleaf.com/read/xxxxxxxxx" />
-          <span class="pi1-form-hint" style="color:var(--accent-amber);"><i class="fa-solid fa-shield-halved"></i> No Overleaf: Share > Anyone with this link can view (deve conter /read/).</span>
+          <label><i class="fa-solid fa-file-lines" style="color:var(--accent-amber);"></i> Link do Overleaf *</label>
+          <input type="url" id="pi1-ficha-overleaf" value="${escapeHtml(proj.overleaf || '')}" placeholder="https://www.overleaf.com/..." />
+          <span class="pi1-form-hint" style="color:var(--accent-amber);"><i class="fa-solid fa-link"></i> Cole o link do projeto no Overleaf. Se puder, use o de leitura: Share > Anyone with this link can view.</span>
         </div>
 
         <div class="pi1-form-group">
-          <label><i class="fa-solid fa-clipboard-list" style="color:var(--ifsc-green);"></i> Resumo das Atividades (Google Docs) *</label>
-          <input type="url" id="pi1-ficha-resumo" value="${escapeHtml(proj.resumo || '')}" placeholder="https://docs.google.com/document/d/..." />
-          <span class="pi1-form-hint" style="color:var(--ifsc-green);"><i class="fa-solid fa-lock-open"></i> No Google Docs: Compartilhar > Acesso geral > Qualquer pessoa com o link > Leitor. Um documento por grupo, com o que foi feito no semestre (do início ao fim), links e datas, e os aprendizados.</span>
+          <label><i class="fa-solid fa-clipboard-list" style="color:var(--ifsc-green);"></i> Link do Resumo das Atividades *</label>
+          <input type="url" id="pi1-ficha-resumo" value="${escapeHtml(proj.resumo || '')}" placeholder="https://..." />
+          <span class="pi1-form-hint" style="color:var(--ifsc-green);"><i class="fa-solid fa-link"></i> Um documento por grupo (Google Docs, Drive ou outro), aberto para quem tiver o link, contando o que foi feito no semestre, com links, datas e aprendizados.</span>
         </div>
 
         <div class="pi1-form-group">
@@ -1524,20 +1524,21 @@
           <span class="pi1-form-hint">Descreva os 2 artigos encontrados nos anais do Computer on the Beach.</span>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
-          <div class="pi1-form-group">
-            <label><i class="fa-brands fa-github"></i> Repositório GitHub</label>
-            <input type="url" id="pi1-ficha-github" value="${escapeHtml(proj.github || '')}" placeholder="https://github.com/..." />
-          </div>
+        <div class="pi1-form-group">
+          <label><i class="fa-brands fa-github"></i> Repositório GitHub</label>
+          <input type="url" id="pi1-ficha-github" value="${escapeHtml(proj.github || '')}" placeholder="https://github.com/..." />
+        </div>
+
+        <!-- Diagrama e Pitch: ocultos em 2026-2 (14/12), mas mantidos no formulário para preservar os valores já salvos. -->
+        <div style="display:none;">
           <div class="pi1-form-group">
             <label><i class="fa-solid fa-diagram-project"></i> Diagrama (draw.io / Canva)</label>
             <input type="url" id="pi1-ficha-canva" value="${escapeHtml(proj.canva || '')}" placeholder="https://..." />
           </div>
-        </div>
-
-        <div class="pi1-form-group">
-          <label><i class="fa-solid fa-video"></i> Pitch em Vídeo</label>
-          <input type="url" id="pi1-ficha-pitch" value="${escapeHtml(proj.pitch || '')}" placeholder="https://youtube.com/... ou drive..." />
+          <div class="pi1-form-group">
+            <label><i class="fa-solid fa-video"></i> Pitch em Vídeo</label>
+            <input type="url" id="pi1-ficha-pitch" value="${escapeHtml(proj.pitch || '')}" placeholder="https://youtube.com/... ou drive..." />
+          </div>
         </div>
 
         <div class="pi1-modal-footer">
@@ -1554,14 +1555,11 @@
       var btn = document.getElementById('pi1-btn-submit-ficha');
       var ovUrl = document.getElementById('pi1-ficha-overleaf').value.trim();
 
-      if (ovUrl && ovUrl.indexOf('overleaf.com') >= 0 && ovUrl.indexOf('/read/') === -1) {
-        alert('Atenção: O link do Overleaf deve ser o link de LEITURA (contendo /read/).\nNo Overleaf, vá em Share > Anyone with this link can view.');
-        return;
-      }
-
+      // 14/12/2026: Overleaf e Resumo aceitam qualquer link (sem exigir /read/ nem Google Docs).
       var resumoUrl = document.getElementById('pi1-ficha-resumo').value.trim();
-      if (resumoUrl && !/^https:\/\/(docs|drive)\.google\.com\//.test(resumoUrl)) {
-        alert('Atenção: o Resumo das atividades deve ser um link do Google Docs (docs.google.com).\nNo Google Docs: Compartilhar > Qualquer pessoa com o link > Leitor.');
+      var urlInvalida = [ovUrl, resumoUrl].some(function (u) { return u && !/^https?:\/\/\S+$/i.test(u); });
+      if (urlInvalida) {
+        alert('Atenção: cole o link completo, começando com https://');
         return;
       }
 

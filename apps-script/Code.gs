@@ -570,11 +570,9 @@ function atualizarFicha_(usuario, body) {
       var novoValor = seguro_(campos[campo], CONFIG.MAX_CAMPO);
       if (CAMPOS_URL.indexOf(campo) >= 0 && novoValor) {
         novoValor = urlValida_(novoValor);
-        if (campo === 'relatorio' && novoValor.indexOf('overleaf.com') >= 0 && novoValor.indexOf('/read/') === -1) {
-          throw new Error('O link do Overleaf deve ser o link de LEITURA (/read/). No Overleaf, clique em Share > Anyone with this link can view.');
-        }
-        if (campo === 'resumo' && !/^https:\/\/(docs|drive)\.google\.com\//.test(novoValor)) {
-          throw new Error('O Resumo das atividades deve ser um link do Google Docs (docs.google.com) aberto para leitura: Compartilhar > Qualquer pessoa com o link > Leitor.');
+        // 14/12/2026: Overleaf e Resumo aceitam qualquer link http(s) (sem exigir /read/ nem Google Docs).
+        if (!novoValor && (campo === 'relatorio' || campo === 'resumo')) {
+          throw new Error('Link inválido (' + (campo === 'resumo' ? 'Resumo' : 'Overleaf') + '): cole o link completo, começando com https://');
         }
       }
       if (valorAntigo !== novoValor) {

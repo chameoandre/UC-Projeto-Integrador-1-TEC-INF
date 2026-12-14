@@ -2769,6 +2769,8 @@
         const hasOverleaf = !!p.overleaf;
         const hasCanva = !!p.canva;
         const hasPitch = !!p.pitch;
+        // 14/12/2026: botões Diagrama e Pitch ocultos no card (dados mantidos). Mude para true para voltar a exibir.
+        const MOSTRAR_DIAGRAMA_PITCH = false;
 
         const isDocente = window.PI1 && window.PI1.state && window.PI1.state.usuario && window.PI1.state.usuario.papel === 'docente';
         const avalObj = (window.PI1 && window.PI1.state && window.PI1.state.avaliacoes)
@@ -2912,12 +2914,13 @@
                 <a href="${p.resumo || '#'}" target="_blank" class="link-btn ${p.resumo ? 'active' : 'disabled'}" title="Resumo das atividades do semestre (Google Docs)">
                   <i class="fa-solid fa-clipboard-list"></i> ${p.resumo ? 'Resumo' : 'Sem Resumo'}
                 </a>
+                ${MOSTRAR_DIAGRAMA_PITCH ? `
                 <a href="${p.canva || '#'}" target="_blank" class="link-btn ${hasCanva ? 'active' : 'disabled'}">
                   <i class="fa-solid fa-diagram-project"></i> ${hasCanva ? 'Diagrama' : 'Sem Diagrama'}
                 </a>
                 <a href="${p.pitch || '#'}" target="_blank" class="link-btn ${hasPitch ? 'active' : 'disabled'}">
                   <i class="fa-solid fa-video"></i> ${hasPitch ? 'Pitch Vídeo' : 'Sem Pitch'}
-                </a>
+                </a>` : ''}
               </div>
 
               <div class="project-footer">
@@ -3651,6 +3654,6 @@
   <!-- Google Identity Services, Configuração e Camada Dinâmica -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="pi1-config.js?v=2.4"></script>
-  <script src="pi1-live.js?v=2.7"></script>
+  <script src="pi1-live.js?v=2.8"></script>
 </body>
 </html>
