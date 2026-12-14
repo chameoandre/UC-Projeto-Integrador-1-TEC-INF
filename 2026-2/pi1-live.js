@@ -1416,7 +1416,7 @@
       { k: 'relacionados', rotulo: 'Trabalhos relacionados', ok: relOk, campo: 'pi1-ficha-relatedWorks', acao: 'Adicionar' },
       { k: 'github', rotulo: 'Repositório GitHub', ok: temLink(p.github), campo: 'pi1-ficha-github', acao: 'Adicionar' },
       { k: 'resumo', rotulo: 'Link do Resumo das atividades', ok: temLink(p.resumo), campo: 'pi1-ficha-resumo', acao: 'Adicionar' },
-      { k: 'overleaf', rotulo: 'Link do Overleaf', ok: temLink(p.overleaf), campo: 'pi1-ficha-overleaf', acao: 'Adicionar' }
+      { k: 'overleaf', rotulo: 'Link do artigo (Overleaf ou Google Docs)', ok: temLink(p.overleaf), campo: 'pi1-ficha-overleaf', acao: 'Adicionar' }
     ];
     var faltam = itens.filter(function (i) { return !i.ok; });
     return {
@@ -1538,7 +1538,7 @@
       <div style="margin-bottom:1.25rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border-color);">
         <span class="proj-badge">PROJETO #${projId}</span>
         <h2 style="font-size:1.35rem;font-weight:700;margin-top:0.4rem;color:var(--text-main);">Editar Ficha & Links do Projeto</h2>
-        <p style="color:var(--text-muted);font-size:0.85rem;">Preencha os objetivos, link do Overleaf e trabalhos relacionados. As alterações são sincronizadas com a planilha oficial.</p>
+        <p style="color:var(--text-muted);font-size:0.85rem;">Preencha os objetivos, os links do artigo e do Resumo e os trabalhos relacionados. As alterações são sincronizadas com a planilha oficial.</p>
       </div>
       <form id="pi1-form-editar-ficha" class="pi1-modal-form">
         <div id="pi1-ficha-pend" class="pi1-ficha-pend" role="status" aria-live="polite"></div>
@@ -1624,9 +1624,9 @@
         </div>
 
         <div class="pi1-form-group">
-          <label><i class="fa-solid fa-file-lines" style="color:var(--accent-amber);"></i> Link do Overleaf *</label>
-          <input type="url" id="pi1-ficha-overleaf" value="${escapeHtml(proj.overleaf || '')}" placeholder="https://www.overleaf.com/..." />
-          <span class="pi1-form-hint" style="color:var(--accent-amber);"><i class="fa-solid fa-link"></i> Cole o link do projeto no Overleaf. Se puder, use o de leitura: Share > Anyone with this link can view.</span>
+          <label><i class="fa-solid fa-file-lines" style="color:var(--accent-amber);"></i> Link do Artigo (Overleaf ou Google Docs) *</label>
+          <input type="url" id="pi1-ficha-overleaf" value="${escapeHtml(proj.overleaf || '')}" placeholder="https://www.overleaf.com/... ou https://docs.google.com/..." />
+          <span class="pi1-form-hint" style="color:var(--accent-amber);"><i class="fa-solid fa-link"></i> Documento com título, autores, objetivos e uma pequena descrição do projeto. Vale o Overleaf (Share > Anyone with this link can view) ou um Google Docs (Compartilhar > Qualquer pessoa com o link > Leitor).</span>
         </div>
 
         <div class="pi1-form-group">
@@ -2052,8 +2052,8 @@
   // Roteiros 3, 4 e 5 (draw.io, README/Pages, artigo completo e experimentos) não entram.
   // Critério sem resposta fica fora da conta (nota proporcional aos critérios avaliados).
   var CRITERIOS_DOCUMENTACAO = [
-    { k: 'link', rotulo: 'Link do Overleaf na ficha', desc: 'Link do projeto no Overleaf registrado na ficha e abrindo para o professor. Desde 14/12/2026 qualquer link é aceito; o de leitura (/read/) é só recomendado.' },
-    { k: 'template', rotulo: 'Documento no template SBC', desc: 'Projeto criado no Overleaf a partir do modelo SBC/COTB, com as informações do projeto no lugar do texto de exemplo (Roteiro 1, passo 2.1).' },
+    { k: 'link', rotulo: 'Link do artigo na ficha', desc: 'Link do documento (Overleaf ou, em 2026-2, Google Docs) registrado na ficha e abrindo para o professor. O de leitura é só recomendado.' },
+    { k: 'template', rotulo: 'Documento no template SBC', desc: 'Projeto criado no Overleaf a partir do modelo SBC/COTB, com as informações do projeto no lugar do texto de exemplo (Roteiro 1, passo 2.1). Se o grupo entregou em Google Docs (aceito em 2026-2), deixe este critério sem nota: ele sai da conta.' },
     { k: 'cabecalho', rotulo: 'Título e autores', desc: 'Título do projeto, nomes completos dos integrantes, filiação IFSC Câmpus Garopaba e orientador (Roteiro 1, passo 2.3).' },
     { k: 'objetivos', rotulo: 'Objetivos no documento', desc: 'Objetivo geral e degraus D1–D4, já com as correções da devolutiva, no documento e na ficha (Roteiro 1 e devolutiva).' },
     { k: 'descricao', rotulo: 'Pequena descrição do projeto', desc: 'Um parágrafo dizendo qual problema o projeto resolve, para quem e o que será desenvolvido.' },
@@ -2132,7 +2132,7 @@
     var origem = {
       projeto: 'Roteiro 1 e devolutiva: objetivo geral (verbo + produto + público + propósito) e os 4 degraus D1–D4.',
       resumo: 'Tarefa do SIGAA "Resumo das atividades executadas": o que a equipe fez ao longo do semestre.',
-      documentacao: 'Roteiros 1 e 2: link do Overleaf com o documento no template SBC (título, autores, objetivos, descrição), repositório no GitHub e trabalhos relacionados.',
+      documentacao: 'Roteiros 1 e 2: link do artigo (Overleaf no template SBC ou, em 2026-2, Google Docs) com título, autores, objetivos e descrição, repositório no GitHub e trabalhos relacionados.',
       pontualidade: 'Entregas e demandas do dashboard feitas dentro do prazo.',
       participacao: 'Presença, atendimentos e registros de avanço no dashboard.'
     };
