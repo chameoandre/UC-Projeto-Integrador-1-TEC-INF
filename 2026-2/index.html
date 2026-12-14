@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
   <!-- PI-1 Live Dynamic Styles -->
-  <link rel="stylesheet" href="pi1-live.css?v=2.6">
+  <link rel="stylesheet" href="pi1-live.css?v=2.7">
 
   <style>
     /* ==========================================================================
@@ -1857,6 +1857,7 @@
           <span class="pill" onclick="setFilter('roteiro1-pendente', this)" style="border-color: rgba(245, 158, 11, 0.4);"><i class="fa-solid fa-clock" style="color: var(--accent-amber);"></i> Roteiro 1: Pendente (<span id="count-filtro-r1-pend">0</span>)</span>
           <span class="pill" onclick="setFilter('com-github', this)">Com GitHub</span>
           <span class="pill" onclick="setFilter('com-overleaf', this)">Com Overleaf</span>
+          <span class="pill" onclick="setFilter('com-pendencias', this)" title="Grupos que ainda não completaram os itens do fechamento"><i class="fa-solid fa-triangle-exclamation" style="color:var(--accent-amber);"></i> Com pendências</span>
           <span class="pill" onclick="setFilter('pendentes', this)">Pendentes</span>
           <button class="btn-auditoria-objetivos" onclick="abrirModalAuditoriaGeralObjetivos()" title="Painel consolidado para o professor auditar e corrigir os objetivos das 11 equipes">
             <i class="fa-solid fa-clipboard-check"></i> <strong>Auditar &amp; Corrigir Objetivos</strong>
@@ -2750,6 +2751,7 @@
         if (currentFilter === 'roteiro1-pendente') return !r1Ok;
         if (currentFilter === 'com-github') return !!p.github;
         if (currentFilter === 'com-overleaf') return !!p.overleaf;
+        if (currentFilter === 'com-pendencias') return !!(window.PI1 && PI1.pendenciasProjeto && PI1.pendenciasProjeto(p).faltam.length);
         if (currentFilter === 'pendentes') return !p.github || !p.overleaf;
         return true;
       });
@@ -2824,6 +2826,8 @@
                 <i class="fa-solid fa-user-group"></i> ${escapeHtml(p.team)}
                 <span style="font-size: 0.74rem; color: var(--text-muted); margin-left: 0.35rem;">(${p.team.split(',').length} integrantes)</span>
               </div>
+
+              ${window.PI1 && PI1.htmlPendenciasCard ? PI1.htmlPendenciasCard(p) : ''}
 
               <!-- Mini Rastreador dos 4 Pilares -->
               <div class="pilares-mini-tracker" title="Conformidade da equipe nos 4 Pilares Pedagógicos da disciplina">
@@ -2905,15 +2909,12 @@
               </details>
 
               <div class="project-links-grid">
-                <a href="${p.github || '#'}" target="_blank" class="link-btn ${hasGithub ? 'active' : 'disabled'}">
-                  <i class="fa-brands fa-github"></i> ${hasGithub ? 'GitHub' : 'Sem GitHub'}
-                </a>
-                <a href="${p.overleaf || '#'}" target="_blank" class="link-btn ${hasOverleaf ? 'active' : 'disabled'}">
-                  <i class="fa-solid fa-file-code"></i> ${hasOverleaf ? 'Overleaf' : 'Sem Overleaf'}
-                </a>
-                <a href="${p.resumo || '#'}" target="_blank" class="link-btn ${p.resumo ? 'active' : 'disabled'}" title="Resumo das atividades do semestre (Google Docs)">
-                  <i class="fa-solid fa-clipboard-list"></i> ${p.resumo ? 'Resumo' : 'Sem Resumo'}
-                </a>
+                ${hasGithub ? `<a href="${p.github}" target="_blank" class="link-btn active"><i class="fa-brands fa-github"></i> GitHub</a>`
+                  : `<button type="button" class="link-btn pi1-link-pend" onclick="if(window.PI1) PI1.abrirFichaNoCampo(${p.id},'pi1-ficha-github')" title="Pendente: clique para adicionar o link do GitHub na ficha"><i class="fa-solid fa-plus"></i> Adicionar GitHub</button>`}
+                ${hasOverleaf ? `<a href="${p.overleaf}" target="_blank" class="link-btn active"><i class="fa-solid fa-file-code"></i> Overleaf</a>`
+                  : `<button type="button" class="link-btn pi1-link-pend" onclick="if(window.PI1) PI1.abrirFichaNoCampo(${p.id},'pi1-ficha-overleaf')" title="Pendente: clique para adicionar o link do Overleaf na ficha"><i class="fa-solid fa-plus"></i> Adicionar Overleaf</button>`}
+                ${p.resumo ? `<a href="${p.resumo}" target="_blank" class="link-btn active" title="Resumo das atividades do semestre"><i class="fa-solid fa-clipboard-list"></i> Resumo</a>`
+                  : `<button type="button" class="link-btn pi1-link-pend" onclick="if(window.PI1) PI1.abrirFichaNoCampo(${p.id},'pi1-ficha-resumo')" title="Pendente: clique para adicionar o link do Resumo na ficha"><i class="fa-solid fa-plus"></i> Adicionar Resumo</button>`}
                 ${MOSTRAR_DIAGRAMA_PITCH ? `
                 <a href="${p.canva || '#'}" target="_blank" class="link-btn ${hasCanva ? 'active' : 'disabled'}">
                   <i class="fa-solid fa-diagram-project"></i> ${hasCanva ? 'Diagrama' : 'Sem Diagrama'}
@@ -3654,6 +3655,6 @@
   <!-- Google Identity Services, Configuração e Camada Dinâmica -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="pi1-config.js?v=2.4"></script>
-  <script src="pi1-live.js?v=2.9"></script>
+  <script src="pi1-live.js?v=3.0"></script>
 </body>
 </html>

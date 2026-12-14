@@ -1396,6 +1396,122 @@
       .replace(/'/g, '&#039;');
   }
 
+  // ============ PENDÊNCIAS DE FECHAMENTO (14/12/2026) ============
+  // O que cada grupo ainda precisa preencher na ficha para fechar a nota.
+  // Calculado só a partir da ficha (não usa notas), por isso pode ser exibido a todos.
+  var PRAZO_PENDENCIAS = new Date('2026-12-16T23:59:59-03:00');
+  var PRAZO_PENDENCIAS_TXT = '16/12';
+
+  function temLink(u) { return /^https?:\/\/\S+/i.test(String(u || '').trim()); }
+
+  function pendenciasProjeto(p) {
+    p = p || {};
+    var obj = decomporObjetivos(p.objective || '');
+    var geralOk = !!obj.geral && obj.geral.trim().length > 15;
+    var espOk = (obj.especificos || []).filter(function (e) { return e && String(e).trim().length > 5; }).length === 4;
+    var rw = String(p.relatedWorks || '');
+    var relOk = rw.trim().length > 25 && rw.toLowerCase().indexOf('pendente de inserção') === -1;
+    var itens = [
+      { k: 'objetivos', rotulo: 'Objetivo geral e degraus D1–D4', ok: geralOk && espOk, campo: geralOk ? 'pi1-ficha-obj-esp1' : 'pi1-ficha-obj-geral', acao: 'Completar' },
+      { k: 'relacionados', rotulo: 'Trabalhos relacionados', ok: relOk, campo: 'pi1-ficha-relatedWorks', acao: 'Adicionar' },
+      { k: 'github', rotulo: 'Repositório GitHub', ok: temLink(p.github), campo: 'pi1-ficha-github', acao: 'Adicionar' },
+      { k: 'resumo', rotulo: 'Link do Resumo das atividades', ok: temLink(p.resumo), campo: 'pi1-ficha-resumo', acao: 'Adicionar' },
+      { k: 'overleaf', rotulo: 'Link do Overleaf', ok: temLink(p.overleaf), campo: 'pi1-ficha-overleaf', acao: 'Adicionar' }
+    ];
+    var faltam = itens.filter(function (i) { return !i.ok; });
+    return {
+      itens: itens, faltam: faltam, total: itens.length, feitos: itens.length - faltam.length,
+      atrasado: faltam.length > 0 && new Date() > PRAZO_PENDENCIAS
+    };
+  }
+
+  /** Chip de status + checklist recolhível exibido no card do projeto. */
+  function htmlPendenciasCard(p) {
+    var pd = pendenciasProjeto(p);
+    if (!pd.faltam.length) {
+      return '<div class="pi1-pend-ok"><i class="fa-solid fa-circle-check"></i> Ficha completa para o fechamento</div>';
+    }
+    var n = pd.faltam.length;
+    var resumo = n + (n === 1 ? ' pendência' : ' pendências') + ' · ' + (pd.atrasado ? 'prazo encerrado (' + PRAZO_PENDENCIAS_TXT + ')' : 'até ' + PRAZO_PENDENCIAS_TXT);
+    var pct = Math.round((pd.feitos / pd.total) * 100);
+    return '<details class="pi1-pend ' + (pd.atrasado ? 'atrasado' : 'aberto') + '">' +
+      '<summary><i class="fa-solid fa-triangle-exclamation"></i> ' + resumo + ' <i class="fa-solid fa-chevron-down pi1-pend-seta"></i></summary>' +
+      '<div class="pi1-pend-corpo">' +
+        '<div class="pi1-pend-prog">Para fechar a nota: ' + pd.feitos + ' de ' + pd.total + ' itens prontos' +
+          '<div class="pi1-pend-barra"><i style="width:' + pct + '%"></i></div></div>' +
+        pd.itens.map(function (i) {
+          return '<div class="pi1-pend-item ' + (i.ok ? 'ok' : 'falta') + '">' +
+            (i.ok ? '<i class="fa-solid fa-circle-check"></i>' : '<i class="fa-regular fa-circle"></i>') +
+            '<span>' + i.rotulo + '</span>' +
+            (i.ok ? '' : '<button type="button" onclick="PI1.abrirFichaNoCampo(' + Number(p.id) + ',\'' + i.campo + '\')">' + i.acao + '</button>') +
+          '</div>';
+        }).join('') +
+      '</div></details>';
+  }
+
+  /** Abre a ficha do projeto já rolada e com o cursor no campo pendente. */
+  function abrirFichaNoCampo(projId, campoId) {
+    abrirModalEditarFicha(Number(projId));
+    setTimeout(function () {
+      var el = document.getElementById(campoId);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+    }, 150);
+  }
+
+  /** Lê os valores que estão no formulário da ficha (para o alerta reagir enquanto o grupo digita). */
+  function valoresFichaAtual(proj) {
+    var g = function (id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; };
+    var esp = [1, 2, 3, 4].map(function (n) { return g('pi1-ficha-obj-esp' + n); });
+    return Object.assign({}, proj, {
+      objective: comporObjetivos(g('pi1-ficha-obj-geral'), esp),
+      relatedWorks: g('pi1-ficha-relatedWorks'),
+      github: g('pi1-ficha-github'),
+      resumo: g('pi1-ficha-resumo'),
+      overleaf: g('pi1-ficha-overleaf')
+    });
+  }
+
+  /** Aviso no topo da ficha + destaque nos campos que ainda faltam. */
+  function atualizarAlertaFicha(proj) {
+    var box = document.getElementById('pi1-ficha-pend');
+    if (!box) return;
+    var atual = valoresFichaAtual(proj);
+    var pd = pendenciasProjeto(atual);
+
+    var marcar = function (id, pendente) {
+      var el = document.getElementById(id);
+      var grp = el && el.closest('.pi1-degrau-input-item, .pi1-form-group');
+      if (grp) grp.classList.toggle('pi1-campo-pendente', !!pendente);
+    };
+    var obj = decomporObjetivos(atual.objective || '');
+    marcar('pi1-ficha-obj-geral', !(obj.geral && obj.geral.trim().length > 15));
+    [1, 2, 3, 4].forEach(function (n) {
+      var v = (document.getElementById('pi1-ficha-obj-esp' + n) || {}).value || '';
+      marcar('pi1-ficha-obj-esp' + n, v.trim().length <= 5);
+    });
+    pd.itens.forEach(function (i) { if (i.k !== 'objetivos') marcar(i.campo, !i.ok); });
+
+    if (!pd.faltam.length) {
+      box.className = 'pi1-ficha-pend completo';
+      box.innerHTML = '<i class="fa-solid fa-circle-check"></i> <strong>Tudo pronto.</strong> A ficha tem os ' + pd.total + ' itens do fechamento. Clique em Salvar para enviar.';
+      return;
+    }
+    box.className = 'pi1-ficha-pend ' + (pd.atrasado ? 'atrasado' : 'aberto');
+    box.innerHTML = '<div><i class="fa-solid fa-triangle-exclamation"></i> <strong>Faltam ' + pd.faltam.length + ' de ' + pd.total + ' itens para fechar a nota</strong> ' +
+      (pd.atrasado ? '(prazo encerrado em ' + PRAZO_PENDENCIAS_TXT + ')' : '(prazo: ' + PRAZO_PENDENCIAS_TXT + ')') + '</div>' +
+      '<div class="pi1-ficha-pend-links">' + pd.faltam.map(function (i) {
+        return '<button type="button" data-campo="' + i.campo + '"><i class="fa-solid fa-arrow-down"></i> ' + i.rotulo + '</button>';
+      }).join('') + '</div>';
+    Array.prototype.forEach.call(box.querySelectorAll('button[data-campo]'), function (b) {
+      b.onclick = function () {
+        var el = document.getElementById(b.getAttribute('data-campo'));
+        if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
+      };
+    });
+  }
+
   function abrirModalEditarFicha(projId) {
     if (!state.usuario) {
       alert('Autenticação Obrigatória:\nPor favor, faça login com sua conta Google/IFSC no canto superior direito para editar a ficha do projeto.');
@@ -1425,6 +1541,7 @@
         <p style="color:var(--text-muted);font-size:0.85rem;">Preencha os objetivos, link do Overleaf e trabalhos relacionados. As alterações são sincronizadas com a planilha oficial.</p>
       </div>
       <form id="pi1-form-editar-ficha" class="pi1-modal-form">
+        <div id="pi1-ficha-pend" class="pi1-ficha-pend" role="status" aria-live="polite"></div>
         ${isDocente ? `
           <div class="pi1-form-group">
             <label>Título do Projeto *</label>
@@ -1617,6 +1734,10 @@
         btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Salvar Ficha do Projeto';
       }
     };
+
+    // Alerta de pendências: calcula ao abrir e atualiza enquanto o grupo preenche.
+    atualizarAlertaFicha(proj);
+    document.getElementById('pi1-form-editar-ficha').addEventListener('input', function () { atualizarAlertaFicha(proj); });
 
     modal.classList.add('open');
   }
@@ -2249,6 +2370,9 @@
     state: state,
     abrirModalAvanco: abrirModalAvanco,
     abrirModalEditarFicha: abrirModalEditarFicha,
+    abrirFichaNoCampo: abrirFichaNoCampo,
+    pendenciasProjeto: pendenciasProjeto,
+    htmlPendenciasCard: htmlPendenciasCard,
     abrirModalCriarDemanda: abrirModalCriarDemanda,
     concluirDemanda: concluirDemanda,
     removerDemanda: removerDemanda,

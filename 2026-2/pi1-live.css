@@ -800,3 +800,44 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* ============ Pendências de fechamento (14/12/2026) ============
+   Âmbar = pendente dentro do prazo · vermelho = prazo encerrado · verde = completo.
+   Sempre ícone + texto (nunca só cor) e sem animação contínua. */
+.pi1-pend { margin: 0.5rem 0 0.75rem; border-radius: var(--radius-sm, 8px); border: 1px solid rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.08); font-size: 0.8rem; }
+.pi1-pend > summary { list-style: none; cursor: pointer; padding: 0.4rem 0.7rem; font-weight: 700; color: #92400e; display: flex; align-items: center; gap: 0.4rem; }
+.pi1-pend > summary::-webkit-details-marker { display: none; }
+.pi1-pend > summary:focus-visible { outline: 2px solid var(--accent-amber); outline-offset: 2px; }
+.pi1-pend .pi1-pend-seta { margin-left: auto; font-size: 0.7rem; transition: transform 0.15s ease; }
+.pi1-pend[open] .pi1-pend-seta { transform: rotate(180deg); }
+.pi1-pend.atrasado { border-color: rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.08); }
+.pi1-pend.atrasado > summary { color: #991b1b; }
+.pi1-pend-corpo { padding: 0 0.7rem 0.55rem; }
+.pi1-pend-prog { color: var(--text-muted); font-size: 0.74rem; margin-bottom: 0.35rem; }
+.pi1-pend-barra { height: 5px; border-radius: 3px; background: rgba(127, 127, 127, 0.2); margin-top: 0.3rem; overflow: hidden; }
+.pi1-pend-barra i { display: block; height: 100%; background: var(--ifsc-green, #16a34a); }
+.pi1-pend-item { display: flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0; border-top: 1px solid rgba(127, 127, 127, 0.15); color: var(--text-main); }
+.pi1-pend-item.ok i { color: var(--ifsc-green, #16a34a); }
+.pi1-pend-item.falta i { color: var(--accent-amber); }
+.pi1-pend-item button { margin-left: auto; font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.6rem; border-radius: 6px; border: 1px solid rgba(245, 158, 11, 0.6); background: transparent; color: #92400e; cursor: pointer; }
+.pi1-pend-item button:hover { background: rgba(245, 158, 11, 0.15); }
+.pi1-pend-ok { margin: 0.5rem 0 0.75rem; font-size: 0.78rem; font-weight: 700; color: var(--ifsc-green, #16a34a); }
+
+/* Botões de link que faltam viram convite para preencher (não parecem desabilitados) */
+.link-btn.pi1-link-pend { border: 1.5px dashed var(--accent-amber) !important; background: rgba(245, 158, 11, 0.08) !important; color: #92400e !important; cursor: pointer; font-family: inherit; }
+.link-btn.pi1-link-pend:hover { background: rgba(245, 158, 11, 0.16) !important; }
+
+/* Aviso no topo da ficha e campos pendentes destacados */
+.pi1-ficha-pend:empty { display: none; }
+.pi1-ficha-pend { border-radius: var(--radius-sm, 8px); padding: 0.7rem 0.9rem; margin-bottom: 0.9rem; font-size: 0.85rem; line-height: 1.5; }
+.pi1-ficha-pend.aberto { border: 1px solid rgba(245, 158, 11, 0.5); background: rgba(245, 158, 11, 0.1); color: #92400e; }
+.pi1-ficha-pend.atrasado { border: 1px solid rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.08); color: #991b1b; }
+.pi1-ficha-pend.completo { border: 1px solid rgba(22, 163, 74, 0.45); background: rgba(22, 163, 74, 0.08); color: #166534; }
+.pi1-ficha-pend-links { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.pi1-ficha-pend-links button { font-size: 0.76rem; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 6px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
+.pi1-campo-pendente { border-left: 3px dashed var(--accent-amber) !important; padding-left: 0.6rem !important; border-radius: 0 !important; }
+.pi1-campo-pendente > label::after { content: " · pendente"; color: var(--accent-amber); font-weight: 700; font-size: 0.75em; }
+
+[data-theme="dark"] .pi1-pend > summary, [data-theme="dark"] .pi1-pend-item button, [data-theme="dark"] .link-btn.pi1-link-pend, [data-theme="dark"] .pi1-ficha-pend.aberto { color: #fbbf24 !important; }
+[data-theme="dark"] .pi1-pend.atrasado > summary, [data-theme="dark"] .pi1-ficha-pend.atrasado { color: #fca5a5; }
+[data-theme="dark"] .pi1-ficha-pend.completo { color: #86efac; }
