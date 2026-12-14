@@ -1931,7 +1931,7 @@
   // Roteiros 3, 4 e 5 (draw.io, README/Pages, artigo completo e experimentos) não entram.
   // Critério sem resposta fica fora da conta (nota proporcional aos critérios avaliados).
   var CRITERIOS_DOCUMENTACAO = [
-    { k: 'link', rotulo: 'Link de leitura do Overleaf', desc: 'Link /read/ na ficha do projeto, abrindo para qualquer pessoa (Roteiro 1, passo 2.4).' },
+    { k: 'link', rotulo: 'Link do Overleaf na ficha', desc: 'Link do projeto no Overleaf registrado na ficha e abrindo para o professor. Desde 14/12/2026 qualquer link é aceito; o de leitura (/read/) é só recomendado.' },
     { k: 'template', rotulo: 'Documento no template SBC', desc: 'Projeto criado no Overleaf a partir do modelo SBC/COTB, com as informações do projeto no lugar do texto de exemplo (Roteiro 1, passo 2.1).' },
     { k: 'cabecalho', rotulo: 'Título e autores', desc: 'Título do projeto, nomes completos dos integrantes, filiação IFSC Câmpus Garopaba e orientador (Roteiro 1, passo 2.3).' },
     { k: 'objetivos', rotulo: 'Objetivos no documento', desc: 'Objetivo geral e degraus D1–D4, já com as correções da devolutiva, no documento e na ficha (Roteiro 1 e devolutiva).' },
